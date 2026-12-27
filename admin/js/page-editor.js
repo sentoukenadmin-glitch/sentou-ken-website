@@ -23,6 +23,7 @@
     "#cms-achievements-grid": ["Awards (hidden until you add one)", "achievements.html"],
     "#google-reviews-grid": ["Reviews (hidden until you add one)", "reviews.html"],
     "#cms-team-grid": ["Team members", "team.html"], "#cms-members-grid": ["Members", "members.html"],
+    "#hours-cards": ["Class timings", "settings.html"], "#hours-list": ["Class timings", "settings.html"],
     "#google-rating-text": ["Google rating", "settings.html"], "[data-current-year]": ["This year, updates by itself", ""]
   };
   var MANAGED_SEL = Object.keys(MANAGED).join(",");
@@ -31,7 +32,7 @@
 
   var stage = $("stage"), side = $("side"), doc = null, root = null;
   var key = "", meta = { title: "", description: "" }, selected = null, range = null;
-  var original = "", past = [], future = [], current = "", typing = null, original_texts = new WeakMap(), firstSave = false;
+  var original = "", past = [], future = [], current = "", typing = null, original_texts = new WeakMap(), starting = null, themeCss = "", themeFonts = "";
 
   window.showMessage = function (text, type) {
     $("page-message").innerHTML = text ? '<div class="admin-message ' + type + '">' + escapeHtml(text) + "</div>" : "";
@@ -55,31 +56,17 @@
   function row(kids) { return h("div", { className: "ed-row" }, kids); }
 
   // ---------- Loading ----------
-  function fileFor(k) { return "../" + (k.charAt(0) === "_" ? "index" : k) + ".html"; }
-
-  async function fromFile(k) {
-    var res = await fetch(fileFor(k), { cache: "no-store" });
-    if (!res.ok) throw new Error("The page file could not be loaded.");
-    var d = new DOMParser().parseFromString(await res.text(), "text/html");
-    var el = k === "_top" ? d.getElementById("site-top") : k === "_bottom" ? d.getElementById("site-bottom") : d.querySelector("main");
-    var desc = d.querySelector('meta[name="description"]');
-    return { html: el.innerHTML, title: d.title, description: desc ? desc.getAttribute("content") : "" };
-  }
-
   async function load(k) {
     showMessage("");
     $("ed-status").textContent = "Loading…";
     side.textContent = "";
     $("save").disabled = true;
-    var res = await supabaseClient.from("page_content").select("*").eq("page", k).maybeSingle();
-    if (res.error) {
-      $("ed-status").textContent = "";
-      showMessage("This page could not be loaded: " + res.error.message, "error");
-      return;
-    }
     try {
-      var data = res.data || (k === "_labels" ? { html: "{}" } : await fromFile(k));
-      firstSave = !res.data;
+      var data = await SiteData.read(k), siteNow = await SiteData.readSite();
+      starting = data.saved ? null : data;
+      themeCss = siteNow.theme ? SiteConfig.css(siteNow.theme) : "";
+      themeFonts = SiteConfig.fontUrl(siteNow.theme);
+      $("view-page").href = "../" + (k.charAt(0) === "_" ? "index" : k) + ".html";
       key = k;
       meta = { title: data.title || "", description: data.description || "" };
       if (k === "_labels") return showLabels(data.html);
@@ -91,7 +78,8 @@
       refresh();
       panel();
     } catch (err) {
-      showMessage(err.message, "error");
+      $("ed-status").textContent = "";
+      showMessage("This page could not be loaded: " + err.message, "error");
     }
   }
 
@@ -106,11 +94,12 @@
         done();
       };
       stage.srcdoc = '<!DOCTYPE html><html lang="en"><head><base href="' + base + '">' +
-        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">' +
+        '<link rel="stylesheet" href="' + escapeHtml(themeFonts) + '">' +
         '<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/components.css"><link rel="stylesheet" href="css/responsive.css">' +
-        "<style>.reveal{opacity:1!important;transform:none!important}iframe,select,input,textarea{pointer-events:none}" +
+        "<style>" + themeCss + ".reveal{opacity:1!important;transform:none!important}iframe,select,input,textarea{pointer-events:none}" +
         "[data-hide],[hidden]{display:block!important;opacity:.4;outline:2px dashed #888}[data-ed-host]{cursor:text;outline:none}" +
-        ".gallery-grid figure:hover img{transform:none}.whatsapp-fab{position:static!important;margin:20px}.site-header{position:static!important}" +
+        ".gallery-grid figure:hover img{transform:none}.whatsapp-fab{position:static!important;margin:20px}.site-header{position:static!important}.nav{flex-wrap:wrap}" +
+        ".nav-links{position:static!important;display:flex!important;flex-flow:row wrap!important;opacity:1!important;transform:none!important;pointer-events:auto!important;max-height:none!important;border:0!important}" +
         "[data-ed-over]{outline:1px dashed #0969DA!important;outline-offset:2px}[data-ed-on]{outline:3px solid #0969DA!important;outline-offset:2px}" +
         "[data-ed-note]::after{content:attr(data-ed-note);display:block;padding:18px;border:2px dashed #888;font:14px sans-serif;color:#888;text-align:center}" +
         "span[data-ed-note]::after,h2[data-ed-note]::after{display:inline;padding:2px 6px;border-width:1px}[data-ed-note]{cursor:pointer}</style>" +
@@ -373,6 +362,7 @@
         d.oninput = function () { meta.description = d.value; metaChanged = true; refresh(); };
         add_(h("h3", { text: "How Google shows this page" }), field("Title", t), field("Description, about 150 letters", d));
       }
+      if (customs.some(function (c) { return c[0] === key; })) add_(h("h3", { text: "This page" }), h("p", { text: "Web address ends with /" + key + ".html" }), row([btn("Delete this page", deletePage, "danger")]));
       add_(h("h3", { text: "Add a new section" }), row(Object.keys(SECTIONS).map(function (n) { return btn(n, function () { add(SECTIONS[n], true); }); })));
       return;
     }
@@ -437,7 +427,7 @@
       to.setAttribute("list", "page-links");
       to.onchange = function () { link.setAttribute("href", tidyLink(to.value)); changed(); };
       tab.onchange = function () { if (tab.checked) { link.target = "_blank"; link.rel = "noopener"; } else { link.removeAttribute("target"); } changed(); };
-      add_(field("Opens: page, web address, phone or email", to), h("datalist", { id: "page-links" }, REGIONS.slice(0, 8).map(function (r) { return h("option", { value: r[0] + ".html", text: r[1] }); })),
+      add_(field("Opens: page, web address, phone or email", to), h("datalist", { id: "page-links" }, allPages().map(function (r) { return h("option", { value: r[0] + ".html", text: r[1] }); })),
         h("label", { className: "ed-check" }, [tab, h("span", { text: "Open in a new tab" })]));
     }
 
@@ -517,20 +507,8 @@
     b.disabled = true;
     b.textContent = "Publishing…";
     try {
-      var record = { page: key, html: content, title: meta.title || null, description: meta.description || null };
-      var entries = [record];
-      if (firstSave && key !== "_labels") {
-        var o = await fromFile(key); // keep the starting version, so it can always be restored
-        entries.unshift({ page: key, html: cleanContent(o.html), title: o.title, description: o.description });
-      }
-      for (var i = 0; i < entries.length; i++) {
-        var hist = await supabaseClient.from("page_history").insert(entries[i]);
-        if (hist.error) throw hist.error;
-      }
-      var res = await supabaseClient.from("page_content").upsert(Object.assign({ updated_at: new Date().toISOString() }, record)).select("page");
-      if (res.error) throw res.error;
-      if (!res.data || !res.data.length) throw new Error("your login has expired. Copy anything important, then log in again.");
-      firstSave = false;
+      await SiteData.write(key, { html: content, title: meta.title, description: meta.description }, key === "_labels" ? null : starting);
+      starting = null;
       metaChanged = false;
       labelsDirty = false;
       original = current;
@@ -566,7 +544,85 @@
     side.appendChild(row([btn("Close", panel)]));
   }
 
+  // ---------- Pages made in admin ----------
+  var customs = [];
+  function allPages() { return REGIONS.slice(0, 8).concat(customs); }
+  async function listPages(choose) {
+    customs = await SiteData.customPages();
+    var pick = $("page-pick");
+    pick.textContent = "";
+    allPages().concat(REGIONS.slice(8)).forEach(function (r) { pick.appendChild(h("option", { value: r[0], text: r[1] })); });
+    if (choose) pick.value = choose;
+  }
+  async function menuChange(region, change) {
+    var r = await SiteData.read(region), d = new DOMParser().parseFromString("<body>" + r.html + "</body>", "text/html");
+    if (!change(d)) return;
+    await SiteData.write(region, { html: cleanContent(d.body.innerHTML) }, r.saved ? null : r);
+  }
+  function newPage() {
+    if (dirty() && !confirm("You have changes that are not published. Leave them?")) return;
+    select(null);
+    side.textContent = "";
+    var name = h("input", { type: "text", maxLength: 40, placeholder: "For example: Yoga Classes" }), menu = h("input", { type: "checkbox", checked: true });
+    var create = btn("Create page", async function () {
+      var title = name.value.trim(), slug = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      if (!title) return showMessage("Type a name for the page.", "error");
+      if (!slug) return showMessage("Use at least one English letter or number in the name, because it becomes the web address.", "error");
+      if (allPages().some(function (p) { return p[0] === slug; }) || /^(admin|404|google.*)$/.test(slug)) return showMessage("There is already a page with that name.", "error");
+      create.disabled = true;
+      try {
+        var site = SiteConfig.business((await SiteData.readSite()).business);
+        await SiteData.write(slug, {
+          html: '<section><div class="container"><div class="eyebrow">' + escapeHtml(site.name.split(" ")[0]) + "</div><h1>" + escapeHtml(title) + '</h1><div class="belt-divider left"></div><p style="max-width:60ch;">Type your text here.</p></div></section>',
+          title: title + " | " + site.name, description: title + " at " + site.name + ", Chennai."
+        });
+        if (menu.checked) await menuChange("_top", function (d) {
+          var ul = d.querySelector(".nav-links");
+          if (!ul) return false;
+          var li = d.createElement("li"), a = d.createElement("a");
+          a.href = slug + ".html";
+          a.textContent = title;
+          li.appendChild(a);
+          ul.insertBefore(li, ul.lastElementChild);
+          return true;
+        });
+        metaChanged = labelsDirty = false;
+        await listPages(slug);
+        await load(slug);
+        showMessage("Your new page is live. Now add your content, then Save and publish.", "success");
+      } catch (err) {
+        create.disabled = false;
+        showMessage("The page was not created: " + err.message, "error");
+      }
+    }, "primary");
+    side.append(h("h2", { text: "New page" }), field("Page name", name), h("label", { className: "ed-check" }, [menu, h("span", { text: "Add it to the menu" })]), h("p"), row([create, btn("Cancel", panel)]));
+    name.focus();
+  }
+  async function deletePage() {
+    var gone = key;
+    if (!confirm("Delete this page from the website? This can't be undone.")) return;
+    try {
+      var res = await supabaseClient.from("page_content").delete().eq("page", gone).select("page");
+      if (res.error) throw res.error;
+      if (!res.data.length) throw new Error("your login has expired. Please log in again.");
+      var unlink = function (d) {
+        var links = d.querySelectorAll('a[href="' + gone + '.html"]');
+        links.forEach(function (a) { (a.closest("li") || a).remove(); });
+        return links.length;
+      };
+      await menuChange("_top", unlink);
+      await menuChange("_bottom", unlink);
+      metaChanged = false; key = "";
+      await listPages("index");
+      await load("index");
+      showMessage("Page deleted.", "success");
+    } catch (err) {
+      showMessage("The page was not deleted: " + err.message, "error");
+    }
+  }
+
   // ---------- Start ----------
+  $("new-page").onclick = newPage;
   $("save").onclick = save;
   $("undo").onclick = function () { step(past, future); };
   $("redo").onclick = function () { step(future, past); };
@@ -578,7 +634,6 @@
   };
   window.addEventListener("beforeunload", function (e) { if (key && dirty()) e.preventDefault(); });
   var pick = $("page-pick");
-  REGIONS.forEach(function (r) { pick.appendChild(h("option", { value: r[0], text: r[1] })); });
   pick.onchange = function () {
     if (key && dirty() && !confirm("You have changes that are not published. Leave them?")) { pick.value = key; return; }
     metaChanged = false; labelsDirty = false;
@@ -587,7 +642,8 @@
   (async function () {
     if (!(await requireAdminLogin())) return;
     var want = new URLSearchParams(location.search).get("page");
-    if (want && REGIONS.some(function (r) { return r[0] === want; })) pick.value = want;
+    try { await listPages(want); } catch (err) { return showMessage("The pages could not be loaded: " + err.message, "error"); }
+    if (!pick.value) pick.value = "index";
     load(pick.value);
   })();
 })();
