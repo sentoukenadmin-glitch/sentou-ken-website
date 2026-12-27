@@ -91,6 +91,11 @@ That email/password combination is now how you log into `/admin/login.html`.
   are at the end of the page list.
   *For developers:* once a page has been published from here, the database copy
   wins. Change its content in Edit Pages, not in the HTML file.
+- **New pages**: Edit Pages > **New page**. It is live straight away, and can be
+  added to the menu. Pages made this way can also be deleted there.
+- **Colours & Fonts**: ready-made looks, or your own, with a live preview.
+- **Settings > Academy Details**: name, phones, WhatsApp, email, address and
+  class timings. A change here updates every page and what Google reads.
 - **Galleries**: create an album (e.g. a tournament name + date), upload
   multiple photos at once with a live preview, remove any before or after
   saving. Every photo you upload here appears automatically in the public

@@ -18,7 +18,7 @@
   <link rel="icon" href="favicon/favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link id="site-fonts" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/responsive.css">
@@ -38,8 +38,8 @@
   <header class="site-header">
     <nav class="nav container">
       <a class="brand" href="index.html">
-        <img src="images/logo/logo.png" width="380" height="380" alt="Sentou-Ken Martial Arts Academy emblem">
-        <span class="brand-text">Sentou-Ken<span>Martial Arts Academy</span></span>
+        <img src="images/logo/logo.png" width="380" height="380" alt="Sentou-Ken International Martial Arts Academy emblem">
+        <span class="brand-text">Sentou-Ken<span>International Martial Arts Academy</span></span>
       </a>
       <button class="nav-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
       <ul class="nav-links" id="primary-nav">
@@ -167,16 +167,7 @@
         <div class="belt-divider"></div>
       </div>
       <div class="container" style="max-width: 720px;">
-        <div class="card-grid" style="text-align:center; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
-          <div class="card reveal">
-            <h3>Saturday</h3>
-            <p>5:00 PM – 8:00 PM</p>
-          </div>
-          <div class="card reveal">
-            <h3>Sunday</h3>
-            <p>10:30 AM – 1:00 PM</p>
-          </div>
-        </div>
+        <div class="card-grid" id="hours-cards" style="text-align:center; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));"><div class="card"><h3>Saturday</h3><p>5:00 PM – 8:00 PM</p></div><div class="card"><h3>Sunday</h3><p>10:30 AM – 1:00 PM</p></div></div>
       </div>
     </section>
 
@@ -197,7 +188,7 @@
     <div class="container">
       <div class="footer-grid">
         <div>
-          <h4>Sentou-Ken Martial Arts Academy</h4>
+          <h4>Sentou-Ken International Martial Arts Academy</h4>
           <p style="max-width: 32ch;">10 Gandhi Street, Sudharsan Nagar, Madambakkam Main Rd, Madambakkam, Chennai (Near Jayam Supermarket)</p>
         </div>
         <div>
@@ -222,7 +213,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>&copy; <span data-current-year></span> Sentou-Ken Martial Arts Academy, Chennai.</span>
+        <span>&copy; <span data-current-year></span> Sentou-Ken International Martial Arts Academy, Chennai.</span>
         <span>Discipline · Respect · Self-Defence</span>
       </div>
     </div>
@@ -233,6 +224,7 @@
 
   <script src="data/site-snapshot.js"></script>
   <script src="js/supabase-config.js"></script>
+  <script src="js/site-config.js"></script>
   <script src="js/content-safe.js"></script>
   <script src="js/page-content.js"></script>
   <script src="data/academy.js"></script>
