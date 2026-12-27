@@ -192,3 +192,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   outline: 2px solid var(--crimson);
   outline-offset: 3px;
 }
+
+/* Set by the admin page editor's "Hide" button */
+[data-hide] { display: none !important; }
