@@ -55,3 +55,14 @@ document.addEventListener("DOMContentLoaded", function () {
   var logoutBtn = document.querySelector("#admin-logout");
   if (logoutBtn) logoutBtn.addEventListener("click", adminLogout);
 });
+
+// Says plainly when the problem is the database, not the password.
+function friendlyAuthError(error) {
+  var msg = (error && error.message) || "";
+  if (/fetch|network|timed? ?out|50\d|540/i.test(msg) || error.name === "AuthRetryableFetchError") {
+    return "The website database is not responding, so nobody can sign in right now. Your password is not the problem. " +
+      "Open supabase.com/dashboard, choose the sentou-ken-academy project and check whether it says Paused.";
+  }
+  if (/invalid login/i.test(msg)) return "That email or password is not correct.";
+  return msg || "Sign in failed. Please try again.";
+}
