@@ -34,6 +34,27 @@ async function adminLogin(email, password) {
   return { data, error };
 }
 
+// Emails the admin login's own address after each sign-in. Waits 2.5 seconds at
+// most, and a failure is ignored, so it can never stop anyone signing in.
+// FormSubmit sends an "Activate" email the first time; click it once.
+async function sendLoginAlert(email) {
+  var ua = navigator.userAgent;
+  var device = (/Android/.test(ua) ? "Android phone or tablet" : /iPhone|iPad/.test(ua) ? "iPhone or iPad" : /Windows/.test(ua) ? "Windows computer" : /Mac/.test(ua) ? "Mac" : "Other device") +
+    ", " + (/Edg\//.test(ua) ? "Edge" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "other browser");
+  var send = fetch("https://formsubmit.co/ajax/" + encodeURIComponent(email), {
+    method: "POST", keepalive: true,
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      _subject: "Someone signed in to the Sentou-Ken admin panel",
+      _template: "table",
+      Time: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" }) + " (India time)",
+      Device: device,
+      "Was this you?": "If yes, do nothing. If not, open the admin login page, click Forgot password and choose a new password now."
+    })
+  }).catch(function () {});
+  await Promise.race([send, new Promise(function (done) { setTimeout(done, 2500); })]);
+}
+
 async function adminLogout() {
   await supabaseClient.auth.signOut();
   window.location.href = "login.html";
