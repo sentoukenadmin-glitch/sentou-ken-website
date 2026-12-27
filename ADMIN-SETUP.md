@@ -122,10 +122,11 @@ deploy.
 - **Photos**: Supabase Storage keeps everything until you delete it — deleting
   a gallery in the admin panel also removes its photos permanently, so the
   confirmation prompts before deleting are there for a reason.
-- **Database backup**: In Supabase, **Database** → **Backups** — free-tier
-  projects get automatic daily backups kept for 7 days. For extra safety,
-  you can manually export your data anytime: **Table Editor** → select a
-  table → **Export as CSV**.
+- **Text backup**: `data/site-snapshot.js` keeps a copy of everything except
+  the Members list, refreshed every 6 hours. Older copies are in its GitHub history.
+- **Not backed up automatically**: uploaded photos and the Members list. The
+  free Supabase plan has no automatic backups, so keep the original photos and
+  use **Table Editor** → table → **Export as CSV** now and then.
 - **Accidental deletion**: there is no "undo" — the confirmation dialogs
   before every delete are the safety net, so read them before clicking OK.
 

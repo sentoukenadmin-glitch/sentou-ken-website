@@ -17,7 +17,7 @@
 
 ## Pages
 
-- [Home](https://sentoukenadmin-glitch.github.io/sentou-ken-website/): overview, philosophy, founder, FAQs
+- [Home](https://sentoukenadmin-glitch.github.io/sentou-ken-website/): overview, philosophy, founder
 - [About](https://sentoukenadmin-glitch.github.io/sentou-ken-website/about.html): founder biography, lineage, instructor team
 - [Classes](https://sentoukenadmin-glitch.github.io/sentou-ken-website/classes.html): Karate, Judo, Jujutsu, Kenjutsu and other programs for kids, teens and adults
 - [Achievements](https://sentoukenadmin-glitch.github.io/sentou-ken-website/achievements.html): medals and championship results
