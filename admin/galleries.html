@@ -106,7 +106,7 @@
 
     function showMessage(text, type) {
       document.getElementById("page-message").innerHTML =
-        '<div class="admin-message ' + type + '">' + text + '</div>';
+        '<div class="admin-message ' + type + '">' + escapeHtml(text) + '</div>';
       window.scrollTo(0, 0);
     }
 
@@ -117,7 +117,7 @@
       existingPhotos.forEach(function (photo, idx) {
         var thumb = document.createElement("div");
         thumb.className = "admin-photo-thumb";
-        thumb.innerHTML = '<img src="' + photo.photo_url + '" alt="">' +
+        thumb.innerHTML = '<img src="' + escapeHtml(photo.photo_url) + '" alt="">' +
           '<button type="button" class="remove-photo" data-existing="' + idx + '">&times;</button>';
         grid.appendChild(thumb);
       });
@@ -148,7 +148,9 @@
           if (!confirm("Remove this photo from the gallery? This can't be undone.")) return;
           var idx = parseInt(btn.getAttribute("data-existing"), 10);
           var photo = existingPhotos[idx];
-          await supabaseClient.from("gallery_photos").delete().eq("id", photo.id);
+          var { error: deleteError } = await supabaseClient.from("gallery_photos").delete().eq("id", photo.id);
+          if (deleteError) { showMessage("Could not delete: " + deleteError.message, "error"); return; }
+          await deletePhotosByUrl([photo.photo_url]);
           existingPhotos.splice(idx, 1);
           renderPhotoPreview();
           loadPhotoOrder();
@@ -180,7 +182,7 @@
         .order("created_at", { ascending: false });
 
       var list = document.getElementById("galleries-list");
-      if (error) { list.innerHTML = '<p class="admin-message error">' + error.message + '</p>'; return; }
+      if (error) { list.innerHTML = '<p class="admin-message error">' + escapeHtml(error.message) + '</p>'; return; }
       if (!galleries || galleries.length === 0) {
         list.innerHTML = '<p class="admin-empty">No galleries yet — create your first one above.</p>';
         return;
@@ -188,7 +190,7 @@
 
       list.innerHTML = '<table class="admin-table"><thead><tr><th>Title</th><th>Date</th><th>Photos</th><th></th></tr></thead><tbody>' +
         galleries.map(function (g) {
-          return "<tr><td>" + g.title + "</td><td>" + (g.event_date || "—") + "</td><td>" + (g.gallery_photos ? g.gallery_photos.length : 0) + "</td>" +
+          return "<tr><td>" + escapeHtml(g.title) + "</td><td>" + escapeHtml(g.event_date || "—") + "</td><td>" + (g.gallery_photos ? g.gallery_photos.length : 0) + "</td>" +
             '<td class="row-actions">' +
             '<button class="admin-btn secondary" data-edit="' + g.id + '">Edit</button>' +
             '<button class="admin-btn danger" data-delete="' + g.id + '">Delete</button>' +
@@ -224,8 +226,11 @@
 
     async function deleteGallery(id) {
       if (!confirm("Delete this entire gallery and all its photos? This can't be undone.")) return;
-      await supabaseClient.from("galleries").delete().eq("id", id);
+      var { data: oldPhotos } = await supabaseClient.from("gallery_photos").select("photo_url").eq("gallery_id", id);
+      var { error: deleteError } = await supabaseClient.from("galleries").delete().eq("id", id);
+      if (deleteError) { showMessage("Could not delete: " + deleteError.message, "error"); return; }
       showMessage("Gallery deleted.", "success");
+      await deletePhotosByUrl((oldPhotos || []).map(function (p) { return p.photo_url; }));
       loadGalleries();
       loadPhotoOrder();
     }
@@ -241,7 +246,7 @@
         .order("created_at", { ascending: true });
 
       var container = document.getElementById("photo-order-list");
-      if (error) { container.innerHTML = '<p class="admin-message error">' + error.message + '</p>'; return; }
+      if (error) { container.innerHTML = '<p class="admin-message error">' + escapeHtml(error.message) + '</p>'; return; }
       allPhotosSorted = data || [];
       if (!allPhotosSorted.length) {
         container.innerHTML = '<p class="admin-empty">No photos yet — add some to a gallery above.</p>';
@@ -250,9 +255,9 @@
 
       container.innerHTML = '<table class="admin-table"><thead><tr><th></th><th>Photo</th><th>Category</th><th>Order</th></tr></thead><tbody>' +
         allPhotosSorted.map(function (p, idx) {
-          return "<tr><td><img src=\"" + p.photo_url + "\" alt=\"\" style=\"width:70px; height:50px; object-fit:cover; border:1px solid var(--admin-border); border-radius:4px; display:block;\"></td>" +
-            "<td>" + (p.caption || "—") + "</td>" +
-            "<td>" + (p.category || "—") + "</td>" +
+          return "<tr><td><img src=\"" + escapeHtml(p.photo_url) + "\" alt=\"\" style=\"width:70px; height:50px; object-fit:cover; border:1px solid var(--admin-border); border-radius:4px; display:block;\"></td>" +
+            "<td>" + escapeHtml(p.caption || "—") + "</td>" +
+            "<td>" + escapeHtml(p.category || "—") + "</td>" +
             "<td class=\"row-actions\">" + reorderButtonsHtml(idx, allPhotosSorted.length) + "</td></tr>";
         }).join("") + "</tbody></table>";
 
@@ -275,7 +280,8 @@
 
         var galleryId = editingGalleryId;
         if (galleryId) {
-          await supabaseClient.from("galleries").update(payload).eq("id", galleryId);
+          var { error: updateError } = await supabaseClient.from("galleries").update(payload).eq("id", galleryId);
+          if (updateError) throw updateError;
         } else {
           var { data: created, error } = await supabaseClient.from("galleries").insert(payload).select().single();
           if (error) throw error;
@@ -290,13 +296,14 @@
         for (var i = 0; i < pendingFiles.length; i++) {
           saveBtn.textContent = "Uploading photo " + (i + 1) + " of " + pendingFiles.length + "…";
           var uploaded = await uploadPhotoToStorage(pendingFiles[i], "galleries/" + galleryId);
-          await supabaseClient.from("gallery_photos").insert({
+          var { error: photoError } = await supabaseClient.from("gallery_photos").insert({
             gallery_id: galleryId,
             photo_url: uploaded.url,
             category: document.getElementById("g-photo-category").value,
             is_portrait: document.getElementById("g-photo-portrait").checked,
             sort_order: nextOrder++
           });
+          if (photoError) throw photoError;
         }
 
         showMessage("Gallery saved successfully.", "success");

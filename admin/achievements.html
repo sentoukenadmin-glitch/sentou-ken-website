@@ -87,7 +87,7 @@
     var currentAchievements = [];
 
     function showMessage(text, type) {
-      document.getElementById("page-message").innerHTML = '<div class="admin-message ' + type + '">' + text + '</div>';
+      document.getElementById("page-message").innerHTML = '<div class="admin-message ' + type + '">' + escapeHtml(text) + '</div>';
       window.scrollTo(0, 0);
     }
 
@@ -132,7 +132,7 @@
       currentAchievements = data || [];
 
       var list = document.getElementById("ac-list");
-      if (error) { list.innerHTML = '<p class="admin-message error">' + error.message + '</p>'; return; }
+      if (error) { list.innerHTML = '<p class="admin-message error">' + escapeHtml(error.message) + '</p>'; return; }
       if (!data || data.length === 0) {
         list.innerHTML = '<p class="admin-empty">No achievements added yet.</p>';
         return;
@@ -145,7 +145,7 @@
       list.innerHTML += '<table class="admin-table"><thead><tr>' + (achievementsHaveSortOrder ? "<th></th>" : "") + '<th>Title</th><th>Year</th><th></th><th></th></tr></thead><tbody>' +
         data.map(function (a, idx) {
           return "<tr>" + (achievementsHaveSortOrder ? "<td class=\"row-actions\">" + reorderButtonsHtml(idx, data.length) + "</td>" : "") +
-            "<td>" + a.title + "</td><td>" + (a.year || "—") + "</td>" +
+            "<td>" + escapeHtml(a.title) + "</td><td>" + escapeHtml(a.year || "—") + "</td>" +
             '<td class="row-actions"><button class="admin-btn secondary" data-edit="' + a.id + '">Edit</button></td>' +
             '<td class="row-actions"><button class="admin-btn danger" data-delete="' + a.id + '">Delete</button></td></tr>';
         }).join("") + "</tbody></table>";
@@ -177,8 +177,11 @@
 
     async function deleteItem(id) {
       if (!confirm("Delete this achievement?")) return;
-      await supabaseClient.from("achievements").delete().eq("id", id);
+      var { data: oldRow } = await supabaseClient.from("achievements").select("image_url").eq("id", id).maybeSingle();
+      var { error: deleteError } = await supabaseClient.from("achievements").delete().eq("id", id);
+      if (deleteError) { showMessage("Could not delete: " + deleteError.message, "error"); return; }
       showMessage("Achievement deleted.", "success");
+      if (oldRow) await deletePhotosByUrl([oldRow.image_url]);
       loadAchievements();
     }
 

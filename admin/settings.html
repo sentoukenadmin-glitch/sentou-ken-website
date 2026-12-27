@@ -54,7 +54,7 @@
   <script src="js/admin-auth.js"></script>
   <script>
     function showMessage(text, type) {
-      document.getElementById("page-message").innerHTML = '<div class="admin-message ' + type + '">' + text + '</div>';
+      document.getElementById("page-message").innerHTML = '<div class="admin-message ' + type + '">' + escapeHtml(text) + '</div>';
       window.scrollTo(0, 0);
     }
 

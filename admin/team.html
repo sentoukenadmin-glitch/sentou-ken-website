@@ -76,7 +76,7 @@
     var existingImageUrl = null;
 
     function showMessage(text, type) {
-      document.getElementById("page-message").innerHTML = '<div class="admin-message ' + type + '">' + text + '</div>';
+      document.getElementById("page-message").innerHTML = '<div class="admin-message ' + type + '">' + escapeHtml(text) + '</div>';
       window.scrollTo(0, 0);
     }
 
@@ -106,14 +106,14 @@
     async function loadTeam() {
       var { data, error } = await supabaseClient.from("team_members").select("*").order("sort_order", { ascending: true });
       var list = document.getElementById("tm-list");
-      if (error) { list.innerHTML = '<p class="admin-message error">' + error.message + '</p>'; return; }
+      if (error) { list.innerHTML = '<p class="admin-message error">' + escapeHtml(error.message) + '</p>'; return; }
       if (!data || data.length === 0) {
         list.innerHTML = '<p class="admin-empty">No team members added yet.</p>';
         return;
       }
       list.innerHTML = '<table class="admin-table"><thead><tr><th>Order</th><th>Name</th><th>Role</th><th></th><th></th></tr></thead><tbody>' +
         data.map(function (m, idx) {
-          return "<tr><td class=\"row-actions\">" + reorderButtonsHtml(idx, data.length) + "</td><td>" + m.name + "</td><td>" + (m.role || "—") + "</td>" +
+          return "<tr><td class=\"row-actions\">" + reorderButtonsHtml(idx, data.length) + "</td><td>" + escapeHtml(m.name) + "</td><td>" + escapeHtml(m.role || "—") + "</td>" +
             '<td class="row-actions"><button class="admin-btn secondary" data-edit="' + m.id + '">Edit</button></td>' +
             '<td class="row-actions"><button class="admin-btn danger" data-delete="' + m.id + '">Delete</button></td></tr>';
         }).join("") + "</tbody></table>";
@@ -143,8 +143,11 @@
 
     async function deleteItem(id) {
       if (!confirm("Remove this team member from the site?")) return;
-      await supabaseClient.from("team_members").delete().eq("id", id);
+      var { data: oldRow } = await supabaseClient.from("team_members").select("photo_url").eq("id", id).maybeSingle();
+      var { error: deleteError } = await supabaseClient.from("team_members").delete().eq("id", id);
+      if (deleteError) { showMessage("Could not delete: " + deleteError.message, "error"); return; }
       showMessage("Team member removed.", "success");
+      if (oldRow) await deletePhotosByUrl([oldRow.photo_url]);
       loadTeam();
     }
 

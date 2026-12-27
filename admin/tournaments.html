@@ -98,7 +98,7 @@
     var editingId = null;
 
     function showMessage(text, type) {
-      document.getElementById("page-message").innerHTML = '<div class="admin-message ' + type + '">' + text + '</div>';
+      document.getElementById("page-message").innerHTML = '<div class="admin-message ' + type + '">' + escapeHtml(text) + '</div>';
       window.scrollTo(0, 0);
     }
 
@@ -113,14 +113,14 @@
     async function loadTournaments() {
       var { data, error } = await supabaseClient.from("tournaments").select("*").order("created_at", { ascending: false });
       var list = document.getElementById("t-list");
-      if (error) { list.innerHTML = '<p class="admin-message error">' + error.message + '</p>'; return; }
+      if (error) { list.innerHTML = '<p class="admin-message error">' + escapeHtml(error.message) + '</p>'; return; }
       if (!data || data.length === 0) {
         list.innerHTML = '<p class="admin-empty">No tournaments added yet.</p>';
         return;
       }
       list.innerHTML = '<table class="admin-table"><thead><tr><th>Title</th><th>Medals (G/S/B)</th><th></th><th></th></tr></thead><tbody>' +
         data.map(function (t) {
-          return "<tr><td>" + t.title + (t.featured ? ' <span class="admin-badge featured">Featured</span>' : "") + "</td>" +
+          return "<tr><td>" + escapeHtml(t.title) + (t.featured ? ' <span class="admin-badge featured">Featured</span>' : "") + "</td>" +
             "<td>" + (t.medals_gold || 0) + " / " + (t.medals_silver || 0) + " / " + (t.medals_bronze || 0) + "</td>" +
             '<td class="row-actions"><button class="admin-btn secondary" data-edit="' + t.id + '">Edit</button></td>' +
             '<td class="row-actions"><button class="admin-btn danger" data-delete="' + t.id + '">Delete</button></td></tr>';
@@ -153,7 +153,8 @@
 
     async function deleteTournament(id) {
       if (!confirm("Delete this tournament?")) return;
-      await supabaseClient.from("tournaments").delete().eq("id", id);
+      var { error: deleteError } = await supabaseClient.from("tournaments").delete().eq("id", id);
+      if (deleteError) { showMessage("Could not delete: " + deleteError.message, "error"); return; }
       showMessage("Tournament deleted.", "success");
       loadTournaments();
     }
@@ -179,7 +180,8 @@
 
         // If this one is set as featured, un-feature all others first (only one at a time)
         if (payload.featured) {
-          await supabaseClient.from("tournaments").update({ featured: false }).neq("id", editingId || "00000000-0000-0000-0000-000000000000");
+          var { error: featuredError } = await supabaseClient.from("tournaments").update({ featured: false }).neq("id", editingId || "00000000-0000-0000-0000-000000000000");
+          if (featuredError) throw featuredError;
         }
 
         if (editingId) {

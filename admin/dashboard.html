@@ -94,7 +94,7 @@
         container.innerHTML = '<table class="admin-table"><thead><tr><th>Tournament</th><th>Label</th><th>Medals</th></tr></thead><tbody>' +
           recent.map(function (t) {
             var total = (t.medals_gold || 0) + (t.medals_silver || 0) + (t.medals_bronze || 0);
-            return "<tr><td>" + t.title + "</td><td>" + (t.eyebrow_label || "") + "</td><td>" + total + "</td></tr>";
+            return "<tr><td>" + escapeHtml(t.title) + "</td><td>" + escapeHtml(t.eyebrow_label || "") + "</td><td>" + total + "</td></tr>";
           }).join("") + "</tbody></table>";
       }
     })();
