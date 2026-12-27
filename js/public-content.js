@@ -126,6 +126,8 @@
     return await fallbackQuery;
   }
 
+  function label(text) { return esc(window.siteLabel ? siteLabel(text) : text); }
+
   function starString(rating) {
     var n = Math.max(0, Math.min(5, parseInt(rating, 10) || 0));
     return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
@@ -190,7 +192,8 @@
 
     container.innerHTML = data.map(function (a) {
       return '<div class="card reveal" style="margin-bottom: var(--space-2);">' +
-        (a.is_important ? '<span class="badge-todo" style="background:rgba(166,27,43,0.12); color:var(--crimson); border-color:rgba(166,27,43,0.4);">Important</span>' : '') +
+        (a.is_important ? '<span class="badge-todo" style="background:rgba(166,27,43,0.12); color:var(--crimson); border-color:rgba(166,27,43,0.4);">' + label("Important") + '</span>' : '') +
+        (a.image_url ? '<img src="' + esc(a.image_url) + '" alt="" style="width:100%; margin-top:8px;">' : '') +
         '<h3 style="margin:8px 0 4px;">' + esc(a.title) + '</h3>' +
         (a.description ? '<p style="margin:0;">' + esc(a.description) + '</p>' : '') +
         '</div>';
@@ -216,7 +219,7 @@
       html += '<h3 style="margin:0 0 4px;">' + esc(a.title) + '</h3>';
       if (a.year) html += '<p class="eyebrow" style="margin:0 0 8px;">' + esc(a.year) + '</p>';
       if (a.result) html += '<p>' + esc(a.result) + '</p>';
-      if (a.medal_count) html += '<p><strong>' + esc(a.medal_count) + '</strong> medal(s)</p>';
+      if (a.medal_count) html += '<p><strong>' + esc(a.medal_count) + '</strong> ' + label("medals") + '</p>';
       if (a.student_names) html += '<p style="margin:0; color: var(--bone-dim);">' + esc(a.student_names) + '</p>';
       html += '</div>';
       return html;
@@ -243,7 +246,7 @@
         '<div style="color:var(--bronze); letter-spacing:0.1em;">' + starString(r.rating) + '</div>' +
         (r.review_text ? '<p style="margin:10px 0;">“' + esc(r.review_text) + '”</p>' : '') +
         '<p style="margin:0; font-weight:600;">' + esc(r.reviewer_name) + '</p>' +
-        '<p style="margin:0; font-size:0.85rem; color:var(--bone-dim);">via ' + esc(r.source || "Google") + '</p>' +
+        '<p style="margin:0; font-size:0.85rem; color:var(--bone-dim);">' + label("via") + ' ' + esc(r.source || "Google") + '</p>' +
         '</div>';
     }).join("");
     revealNow(container);
@@ -266,7 +269,7 @@
     container.innerHTML = data.map(function (m) {
       var photoHtml = m.photo_url
         ? '<img loading="lazy" src="' + esc(localUrl(m.photo_url)) + '" alt="' + esc(m.name) + '" style="width:110px; height:110px; object-fit:cover; object-position: top center; border:1px solid var(--line); flex-shrink:0;">'
-        : '<div style="width:110px; height:110px; background:var(--charcoal); border:1px solid var(--line); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:0.7rem; color:var(--bone-dim); text-align:center;">Photo<br>to be added</div>';
+        : '<div style="width:110px; height:110px; background:var(--charcoal); border:1px solid var(--line); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:0.7rem; color:var(--bone-dim); text-align:center;">' + label("Photo to be added") + '</div>';
       return '<div class="card reveal" style="display:flex; gap:var(--space-3); align-items:flex-start;">' +
         photoHtml +
         '<div><h3 style="margin-bottom:2px;">' + esc(m.name) + '</h3>' +
@@ -285,14 +288,14 @@
     await loadSection("members", function () {
       return queryOrderedBySortOrder("members", "*", "created_at", true);
     }, function (data) {
-    if (!data) { container.innerHTML = "<p>The members list is taking a break right now. Please check back soon.</p>"; return; }
+    if (!data) { container.innerHTML = "<p>" + label("The members list is taking a break right now. Please check back soon.") + "</p>"; return; }
 
-    if (!data.length) { container.innerHTML = "<p>Member profiles will be added here soon.</p>"; return; }
+    if (!data.length) { container.innerHTML = "<p>" + label("Member profiles will be added here soon.") + "</p>"; return; }
 
     container.innerHTML = data.map(function (m) {
       var photoHtml = m.photo_url
         ? '<img loading="lazy" class="member-photo" src="' + esc(localUrl(m.photo_url)) + '" alt="' + esc(m.name) + '">'
-        : '<div class="member-photo-placeholder">Photo<br>to be added</div>';
+        : '<div class="member-photo-placeholder">' + label("Photo to be added") + '</div>';
       return '<div class="card reveal member-row">' + photoHtml + '<h3 style="margin:0;">' + esc(m.name) + '</h3></div>';
     }).join("");
     revealNow(container);
@@ -312,7 +315,7 @@
     var map = {};
     data.forEach(function (row) { map[row.key] = row.value; });
     if (map.google_rating && map.google_review_count) {
-      el.textContent = map.google_rating + " rated on Google · " + map.google_review_count + " reviews";
+      el.textContent = map.google_rating + " " + (window.siteLabel ? siteLabel("rated on Google") : "rated on Google") + " · " + map.google_review_count + " " + (window.siteLabel ? siteLabel("reviews") : "reviews");
     }
     });
   }
@@ -326,7 +329,7 @@
     if (tile) tile.remove(); else img.style.visibility = "hidden";
   }, true);
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function loadAll() {
     loadTournamentsFromCMS();
     loadGalleryFromCMS();
     loadAnnouncementsFromCMS();
@@ -335,5 +338,9 @@
     loadSiteSettingsFromCMS();
     loadTeamFromCMS();
     loadMembersFromCMS();
+  }
+  document.addEventListener("DOMContentLoaded", loadAll);
+  document.addEventListener("content:applied", function (e) {
+    if (e.detail.indexOf("main") !== -1 || e.detail.indexOf("_labels") !== -1) loadAll();
   });
 })();

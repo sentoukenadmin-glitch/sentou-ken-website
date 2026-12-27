@@ -16,11 +16,15 @@ function escText(value) {
   return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+function label(text) {
+  return escText(window.siteLabel ? siteLabel(text) : text);
+}
+
 function medalStatGrid(medals) {
   return '<div class="stat-grid" style="grid-template-columns: repeat(3,1fr); margin-top: var(--space-2);">' +
-    '<div class="stat" style="border-top:none; padding-left:0;"><span class="value">' + medals.gold + '</span><span class="label">Gold</span></div>' +
-    '<div class="stat" style="border-top:none;"><span class="value">' + medals.silver + '</span><span class="label">Silver</span></div>' +
-    '<div class="stat" style="border-top:none;"><span class="value">' + medals.bronze + '</span><span class="label">Bronze</span></div>' +
+    '<div class="stat" style="border-top:none; padding-left:0;"><span class="value">' + medals.gold + '</span><span class="label">' + label("Gold") + '</span></div>' +
+    '<div class="stat" style="border-top:none;"><span class="value">' + medals.silver + '</span><span class="label">' + label("Silver") + '</span></div>' +
+    '<div class="stat" style="border-top:none;"><span class="value">' + medals.bronze + '</span><span class="label">' + label("Bronze") + '</span></div>' +
     '</div>';
 }
 function totalMedals(medals) {
@@ -45,8 +49,8 @@ function renderTournaments() {
       var total = totalMedals(t.medals);
       var detailsHtml = "<p>" + escText(t.dateVenue) + "</p>";
       if (total !== null) {
-        detailsHtml += "<p><strong>Result:</strong> " + total + " medals"
-          + (t.studentsCompeted ? " (out of " + escText(t.studentsCompeted) + " students who competed)" : "") + "</p>"
+        detailsHtml += "<p><strong>" + label("Result:") + "</strong> " + total + " " + label("medals")
+          + (t.studentsCompeted ? " (" + label("out of") + " " + escText(t.studentsCompeted) + " " + label("students who competed") + ")" : "") + "</p>"
           + medalStatGrid(t.medals);
       }
       if (t.notes) detailsHtml += "<p>" + escText(t.notes) + "</p>";
@@ -82,10 +86,10 @@ function renderTournaments() {
     if (featured) {
       if (featuredTitle) featuredTitle.textContent = featured.title;
       var total = totalMedals(featured.medals);
-      var html = "<p><strong>Date &amp; Venue:</strong> " + escText(featured.dateVenue) + "</p>";
+      var html = "<p><strong>" + label("Date & Venue:") + "</strong> " + escText(featured.dateVenue) + "</p>";
       if (total !== null) {
-        html += "<p><strong>Result:</strong> " + total + " medals"
-          + (featured.studentsCompeted ? " (out of " + escText(featured.studentsCompeted) + " students who competed)" : "") + "</p>"
+        html += "<p><strong>" + label("Result:") + "</strong> " + total + " " + label("medals")
+          + (featured.studentsCompeted ? " (" + label("out of") + " " + escText(featured.studentsCompeted) + " " + label("students who competed") + ")" : "") + "</p>"
           + medalStatGrid(featured.medals);
       }
       featuredCard.innerHTML = html;
@@ -95,3 +99,4 @@ function renderTournaments() {
 window.renderTournaments = renderTournaments;
 
 document.addEventListener("DOMContentLoaded", renderTournaments);
+document.addEventListener("content:applied", renderTournaments);

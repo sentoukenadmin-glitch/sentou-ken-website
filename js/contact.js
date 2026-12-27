@@ -12,14 +12,16 @@
  * triggers a confirmation email to sentouken.admin@gmail.com. Someone needs
  * to click "Confirm" in that email once before delivery starts working.
  */
-document.addEventListener("DOMContentLoaded", function () {
+function initEnquiryForm() {
   var form = document.querySelector("#enquiry-form");
-  if (!form) return;
+  if (!form || form.dataset.wired) return;
+  form.dataset.wired = "1";
 
   var status = document.querySelector("#form-status");
   var successBlock = document.querySelector("#enquiry-success");
   var submitBtn = form.querySelector('button[type="submit"]');
-  var endpoint = "https://formsubmit.co/ajax/" + "sentouken.admin@gmail.com";
+  // The receiving email is the last part of the form address, editable in admin
+  var endpoint = (form.getAttribute("action") || "").replace("formsubmit.co/", "formsubmit.co/ajax/");
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -56,4 +58,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (submitBtn) submitBtn.disabled = false;
       });
   });
-});
+}
+document.addEventListener("DOMContentLoaded", initEnquiryForm);
+document.addEventListener("content:applied", initEnquiryForm);

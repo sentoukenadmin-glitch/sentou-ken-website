@@ -37,7 +37,7 @@ function renderGalleryGrid() {
 }
 window.renderGalleryGrid = renderGalleryGrid;
 
-document.addEventListener("DOMContentLoaded", function () {
+function initGallery() {
   renderGalleryGrid();
 
   // Category filter buttons (wired once — the grid contents can change later,
@@ -59,4 +59,6 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
   });
-});
+}
+document.addEventListener("DOMContentLoaded", initGallery);
+document.addEventListener("content:applied", initGallery);

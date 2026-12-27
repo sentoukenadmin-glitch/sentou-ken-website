@@ -1,11 +1,18 @@
 /**
  * main.js — shared behavior for every page.
  */
-document.addEventListener("DOMContentLoaded", function () {
+function initPage() {
+  // Highlight the current page in the menu
+  var current = document.documentElement.getAttribute("data-page") + ".html";
+  document.querySelectorAll(".nav-links a").forEach(function (a) {
+    if (a.getAttribute("href") === current) a.setAttribute("aria-current", "page");
+  });
+
   // Mobile nav toggle
   var toggle = document.querySelector(".nav-toggle");
   var links = document.querySelector(".nav-links");
-  if (toggle && links) {
+  if (toggle && links && !toggle.dataset.wired) {
+    toggle.dataset.wired = "1";
     toggle.addEventListener("click", function () {
       var isOpen = links.classList.toggle("is-open");
       toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
@@ -116,19 +123,6 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll("[data-current-year]").forEach(function (el) {
     el.textContent = new Date().getFullYear();
   });
-
-  // Populate contact-related elements from the central academy data file
-  if (typeof academy !== "undefined") {
-    document.querySelectorAll('[data-academy="phone1"]').forEach(function (el) { el.textContent = academy.phone1; el.setAttribute("href", "tel:+91" + academy.phone1.replace(/\s/g, "")); });
-    document.querySelectorAll('[data-academy="phone2"]').forEach(function (el) { el.textContent = academy.phone2; });
-    document.querySelectorAll('[data-academy="email"]').forEach(function (el) { el.textContent = academy.email; el.setAttribute("href", "mailto:" + academy.email); });
-    document.querySelectorAll('[data-academy="address"]').forEach(function (el) { el.textContent = academy.address; });
-    document.querySelectorAll('[data-academy="youtube-href"]').forEach(function (el) { el.setAttribute("href", academy.youtube); });
-    document.querySelectorAll('[data-academy="instagram-href"]').forEach(function (el) { el.setAttribute("href", academy.instagram); });
-    document.querySelectorAll('[data-academy="facebook-href"]').forEach(function (el) { el.setAttribute("href", academy.facebook); });
-    document.querySelectorAll('[data-academy="google-reviews-href"]').forEach(function (el) { if (academy.googleMapsLink) el.setAttribute("href", academy.googleMapsLink); });
-
-    var waLink = document.querySelector('[data-academy="whatsapp-href"]');
-    if (waLink) waLink.setAttribute("href", "https://wa.me/" + academy.whatsapp);
-  }
-});
+}
+document.addEventListener("DOMContentLoaded", initPage);
+document.addEventListener("content:applied", initPage);
