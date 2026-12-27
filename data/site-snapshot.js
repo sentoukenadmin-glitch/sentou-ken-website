@@ -201,5 +201,27 @@ window.SITE_SNAPSHOT = {
    "key": "google_review_count",
    "value": "31"
   }
- ]
+ ],
+ "site": {
+  "business": {
+   "hours": {
+    "Saturday": [
+     "17:00",
+     "20:00"
+    ],
+    "Sunday": [
+     "10:30",
+     "13:00"
+    ]
+   },
+   "name": "Sentou-Ken International Martial Arts Academy",
+   "email": "sentouken.admin@gmail.com",
+   "address": "10 Gandhi Street, Sudharsan Nagar, Madambakkam Main Rd, Madambakkam, Chennai",
+   "pincode": "600073",
+   "phone1": "9840540985",
+   "phone2": "9677246635",
+   "whatsapp": "9677246635"
+  }
+ },
+ "site_version": "2026-12-27T09:26:02.275537+00:00"
 };
