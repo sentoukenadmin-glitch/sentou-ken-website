@@ -260,3 +260,6 @@ create or replace function stamp_page_content() returns trigger language plpgsql
 begin new.updated_at := now(); return new; end $$;
 create trigger stamp_page_content before insert or update on page_content for each row execute function stamp_page_content();
 notify pgrst, 'reload schema';
+-- Run once: lets the admin delete pages they created in Edit Pages.
+create policy "Admin can delete page content" on page_content for delete to authenticated using (true);
+notify pgrst, 'reload schema';
