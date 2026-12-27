@@ -12,6 +12,7 @@ async function uploadPhotoToStorage(file, folder) {
   if (validTypes.indexOf(file.type) === -1) {
     throw new Error(file.name + " isn't a supported image type (use JPG, PNG, or WEBP).");
   }
+  file = await shrinkPhoto(file);
   var maxSizeMB = 8;
   if (file.size > maxSizeMB * 1024 * 1024) {
     throw new Error(file.name + " is larger than " + maxSizeMB + "MB — please use a smaller image.");
@@ -44,4 +45,22 @@ async function deletePhotosByUrl(urls) {
   if (!paths.length) return;
   var { error } = await supabaseClient.storage.from("academy-photos").remove(paths);
   if (error) showMessage("The entry was deleted, but its photo file was not: " + error.message, "error");
+}
+
+// Phone photos are often 5MB or more. Makes them web-sized so pages stay fast.
+async function shrinkPhoto(file) {
+  if (file.size < 400 * 1024) return file;
+  try {
+    var bmp = await createImageBitmap(file);
+    var scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    var c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale);
+    c.height = Math.round(bmp.height * scale);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    var blob = await new Promise(function (r) { c.toBlob(r, "image/webp", 0.85); });
+    if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+  } catch (e) {
+    return file; // unusual file: upload it as it is
+  }
 }
