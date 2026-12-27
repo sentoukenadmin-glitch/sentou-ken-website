@@ -14,20 +14,16 @@ all together. No coding required for any of this.
 | Free tier | 500MB database, 1GB file storage, 50,000 monthly active users — enormous headroom for a single academy site |
 | Security | Row Level Security (built into Postgres) — public visitors can only ever read, only a logged-in admin can write |
 
-**Free tier limitation to know (already handled for you):** Supabase pauses
-free projects after 7 days of *total* inactivity (no visits at all). Two
-things make sure your visitors never actually see an empty site because of
-this:
-1. A scheduled task (`.github/workflows/keep-supabase-awake.yml`) quietly
-   pings your database every 3 days, so it never sits idle long enough to
-   pause in the first place — you don't need to do anything for this to work.
-2. As a backup, `js/public-content.js` remembers the last successfully
-   loaded content in each visitor's browser, so even a rare failed request
-   shows the last-known version instead of a blank section.
-The only case this can't cover is a brand-new visitor's very first-ever load
-of the site landing at the exact moment of a real outage — vanishingly
-unlikely, and even then the site heals itself as soon as the connection
-returns.
+**Free tier limitation to know:** Supabase can pause free projects that have
+low activity over 7 days. A paused project does NOT wake by itself: open
+supabase.com/dashboard, choose the project and click **Resume project**.
+- `.github/workflows/keep-site-awake.yml` reads the database every 6 hours
+  to help prevent this. It lowers the risk but is not a guarantee; only the
+  paid plan is never paused.
+- If the database is down, visitors still see the saved copy in
+  `data/site-snapshot.js`. Admin login will not work until it is resumed.
+- Watch sentouken.admin@gmail.com for pause warnings from Supabase and
+  failed-workflow emails from GitHub.
 
 ## Step 1 — Create your Supabase project
 
@@ -141,7 +137,7 @@ deploy.
 | Login says invalid credentials | Double-check the email/password created in Step 4, or reset it in Supabase → Authentication → Users |
 | Photos won't upload | Check the file is JPG/PNG/WEBP and under 8MB; also confirm Step 2's SQL ran successfully (creates the storage bucket) |
 | New content isn't showing on the public site | Hard-refresh the public page (Ctrl+Shift+R) — content is fetched fresh on each page load |
-| Everything feels slow on first visit after a while | Normal — see the free-tier note above about projects pausing after 7 days of no visits |
+| Login says the database is not responding | The Supabase project is probably paused. Resume it at supabase.com/dashboard |
 
 ## What costs money, and when
 
