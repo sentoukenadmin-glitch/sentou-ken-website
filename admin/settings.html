@@ -21,6 +21,7 @@
       <a href="reviews.html">Reviews</a>
       <a href="team.html">Team</a>
       <a href="members.html">Members</a>
+      <a href="style.html">Colours &amp; Fonts</a>
       <a href="settings.html" class="active">Settings</a>
       <a href="#" id="admin-logout">Log out</a>
     </nav>
@@ -28,8 +29,29 @@
 
   <main class="admin-container">
     <h1 class="admin-title">Settings</h1>
-    <p class="admin-subtitle">Site-wide numbers that appear on the homepage — update them here any time, no coding needed.</p>
+    <p class="admin-subtitle">Your academy's details, class timings and Google rating.</p>
     <div id="page-message"></div>
+
+    <div class="admin-card">
+      <h2 style="margin-top:0; font-size:1.1rem;">Academy Details</h2>
+      <p class="admin-subtitle">Change a detail here and it changes everywhere on the website, and in the information Google reads.</p>
+      <form id="business-form">
+        <div class="admin-field"><label for="b-name">Academy name</label><input type="text" id="b-name" required></div>
+        <div class="admin-field-row"><div class="admin-field"><label for="b-phone1">Main phone</label><input type="tel" id="b-phone1" required></div><div class="admin-field"><label for="b-phone2">Second phone</label><input type="tel" id="b-phone2" ></div></div>
+        <div class="admin-field-row"><div class="admin-field"><label for="b-whatsapp">WhatsApp number</label><input type="tel" id="b-whatsapp" required></div><div class="admin-field"><label for="b-email">Email (enquiries also go here)</label><input type="email" id="b-email" required></div></div>
+        <div class="admin-field-row"><div class="admin-field"><label for="b-address">Address, ending with the city</label><input type="text" id="b-address" required></div><div class="admin-field"><label for="b-pincode">PIN code</label><input type="text" id="b-pincode" required pattern="[0-9]{6}" title="6 numbers"></div></div>
+        <fieldset class="hours"><legend>Class timings (tick the days you are open)</legend>
+          <div class="hours-row"><label class="hours-day"><input type="checkbox" id="open-Monday"> Monday</label><input type="time" id="from-Monday" aria-label="Monday opens"><span>to</span><input type="time" id="to-Monday" aria-label="Monday closes"></div>
+          <div class="hours-row"><label class="hours-day"><input type="checkbox" id="open-Tuesday"> Tuesday</label><input type="time" id="from-Tuesday" aria-label="Tuesday opens"><span>to</span><input type="time" id="to-Tuesday" aria-label="Tuesday closes"></div>
+          <div class="hours-row"><label class="hours-day"><input type="checkbox" id="open-Wednesday"> Wednesday</label><input type="time" id="from-Wednesday" aria-label="Wednesday opens"><span>to</span><input type="time" id="to-Wednesday" aria-label="Wednesday closes"></div>
+          <div class="hours-row"><label class="hours-day"><input type="checkbox" id="open-Thursday"> Thursday</label><input type="time" id="from-Thursday" aria-label="Thursday opens"><span>to</span><input type="time" id="to-Thursday" aria-label="Thursday closes"></div>
+          <div class="hours-row"><label class="hours-day"><input type="checkbox" id="open-Friday"> Friday</label><input type="time" id="from-Friday" aria-label="Friday opens"><span>to</span><input type="time" id="to-Friday" aria-label="Friday closes"></div>
+          <div class="hours-row"><label class="hours-day"><input type="checkbox" id="open-Saturday"> Saturday</label><input type="time" id="from-Saturday" aria-label="Saturday opens"><span>to</span><input type="time" id="to-Saturday" aria-label="Saturday closes"></div>
+          <div class="hours-row"><label class="hours-day"><input type="checkbox" id="open-Sunday"> Sunday</label><input type="time" id="from-Sunday" aria-label="Sunday opens"><span>to</span><input type="time" id="to-Sunday" aria-label="Sunday closes"></div>
+        </fieldset>
+        <button type="submit" class="admin-btn" id="business-save">Save Details</button>
+      </form>
+    </div>
 
     <div class="admin-card">
       <h2 style="margin-top:0; font-size:1.1rem;">Google Rating Summary</h2>
@@ -52,7 +74,11 @@
 
   <script src="../js/supabase-lib.js"></script>
   <script src="../js/supabase-config.js"></script>
+  <script src="../js/site-config.js"></script>
+  <script src="../js/content-safe.js"></script>
   <script src="js/admin-auth.js"></script>
+  <script src="js/site-data.js"></script>
+  <script src="js/business-form.js"></script>
   <script>
     function showMessage(text, type) {
       document.getElementById("page-message").innerHTML = '<div class="admin-message ' + type + '">' + escapeHtml(text) + '</div>';
@@ -97,6 +123,7 @@
       var session = await requireAdminLogin();
       if (!session) return;
       loadSettings();
+      loadBusiness();
     })();
   </script>
 </body>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://wookdrzqutibhrukehoe.supabase.co; connect-src 'self' https://wookdrzqutibhrukehoe.supabase.co; frame-src 'self' https://www.youtube-nocookie.com https://www.google.com; base-uri 'self'; object-src 'none'; form-action 'self'">
+<title>Colours &amp; Fonts | Sentou-Ken Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <header class="admin-header">
+    <div class="brand">Sentou-Ken <span>Admin</span></div>
+    <nav class="admin-nav">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="pages.html">Edit Pages</a>
+      <a href="galleries.html">Galleries</a>
+      <a href="tournaments.html">Tournaments</a>
+      <a href="announcements.html">Announcements</a>
+      <a href="achievements.html">Achievements</a>
+      <a href="reviews.html">Reviews</a>
+      <a href="team.html">Team</a>
+      <a href="members.html">Members</a>
+      <a href="style.html" class="active">Colours &amp; Fonts</a>
+      <a href="settings.html">Settings</a>
+      <a href="#" id="admin-logout">Log out</a>
+    </nav>
+  </header>
+
+  <main class="admin-container" style="max-width:1300px;">
+    <h1 class="admin-title">Colours &amp; Fonts</h1>
+    <p class="admin-subtitle">Try things out in the preview. Your website changes only when you publish.</p>
+    <div id="page-message"></div>
+    <div class="style-grid">
+      <div class="admin-card">
+        <h2 style="margin-top:0; font-size:1.1rem;">Ready-made looks</h2>
+        <div class="style-presets" id="presets"></div>
+        <h2 style="font-size:1.1rem;">Colours</h2>
+        <label class="style-colour"><input type="color" id="t-main"> Main colour: buttons and highlights</label>
+        <label class="style-colour"><input type="color" id="t-accent"> Second colour: stars and medals</label>
+        <label class="style-colour"><input type="color" id="t-dark"> Dark background</label>
+        <label class="style-colour"><input type="color" id="t-light"> Light background</label>
+        <div class="admin-message info" id="contrast" hidden></div>
+        <h2 style="font-size:1.1rem;">Fonts</h2>
+        <div class="admin-field"><label for="t-heading">Big headings</label><select id="t-heading"></select></div>
+        <div class="admin-field"><label for="t-body">Everything else</label><select id="t-body"></select></div>
+        <button type="button" class="admin-btn" id="save">Save and publish</button>
+      </div>
+      <iframe id="preview" title="Preview of your website"></iframe>
+    </div>
+  </main>
+
+  <script src="../js/supabase-lib.js"></script>
+  <script src="../js/supabase-config.js"></script>
+  <script src="../js/site-config.js"></script>
+  <script src="../js/content-safe.js"></script>
+  <script src="js/admin-auth.js"></script>
+  <script src="js/site-data.js"></script>
+  <script src="js/style-form.js"></script>
+</body>
+</html>
