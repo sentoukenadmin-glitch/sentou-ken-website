@@ -66,3 +66,10 @@ function friendlyAuthError(error) {
   if (/invalid login/i.test(msg)) return "That email or password is not correct.";
   return msg || "Sign in failed. Please try again.";
 }
+
+// Makes any text safe to place inside HTML. Use it on every value that comes
+// from the database before adding it to a page.
+function escapeHtml(value) {
+  if (value === null || value === undefined) return "";
+  return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}

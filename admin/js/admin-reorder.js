@@ -30,8 +30,9 @@ async function moveItem(tableName, sortedList, index, direction, reloadFn) {
   // numbers wouldn't move anything, so fall back to swapping by position.
   if (aOrder === bOrder) { aOrder = index; bOrder = otherIndex; }
 
-  await supabaseClient.from(tableName).update({ sort_order: bOrder }).eq("id", a.id);
-  await supabaseClient.from(tableName).update({ sort_order: aOrder }).eq("id", b.id);
+  var first = await supabaseClient.from(tableName).update({ sort_order: bOrder }).eq("id", a.id);
+  var second = first.error ? first : await supabaseClient.from(tableName).update({ sort_order: aOrder }).eq("id", b.id);
+  if (second.error) showMessage("Could not save the new order: " + second.error.message, "error");
   await reloadFn();
 }
 

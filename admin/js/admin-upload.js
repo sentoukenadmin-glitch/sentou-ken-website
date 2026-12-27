@@ -34,3 +34,14 @@ async function deletePhotoFromStorage(path) {
   if (!path) return;
   await supabaseClient.storage.from("academy-photos").remove([path]);
 }
+
+// Removes the uploaded files behind these photo links, so a deleted photo is
+// really gone. Links to photos stored elsewhere (images/...) are left alone.
+async function deletePhotosByUrl(urls) {
+  var marker = "/object/public/academy-photos/";
+  var paths = (urls || []).filter(function (u) { return u && u.indexOf(marker) !== -1; })
+    .map(function (u) { return decodeURIComponent(u.split(marker)[1].split("?")[0]); });
+  if (!paths.length) return;
+  var { error } = await supabaseClient.storage.from("academy-photos").remove(paths);
+  if (error) showMessage("The entry was deleted, but its photo file was not: " + error.message, "error");
+}
