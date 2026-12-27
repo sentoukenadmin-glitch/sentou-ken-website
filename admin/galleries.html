@@ -13,6 +13,7 @@
     <div class="brand">Sentou-Ken <span>Admin</span></div>
     <nav class="admin-nav">
       <a href="dashboard.html">Dashboard</a>
+      <a href="pages.html">Edit Pages</a>
       <a href="galleries.html" class="active">Galleries</a>
       <a href="tournaments.html">Tournaments</a>
       <a href="announcements.html">Announcements</a>
@@ -238,6 +239,24 @@
     // ---------- Photo Order (all photos across every gallery, in the order they show publicly) ----------
     var allPhotosSorted = [];
 
+    // The categories are the filter buttons on the public Gallery page, so
+    // adding or renaming one in Edit Pages > Gallery also changes this list.
+    var categories = [["training", "Training"], ["belt-exams", "Certifications"], ["tournaments", "Tournaments"], ["camps", "Camps & Seminars"]];
+    async function loadCategories() {
+      var { data } = await supabaseClient.from("page_content").select("html").eq("page", "gallery").maybeSingle();
+      if (data) {
+        var d = new DOMParser().parseFromString(data.html, "text/html");
+        var found = Array.from(d.querySelectorAll(".filter-btn")).map(function (b) { return [b.getAttribute("data-filter"), b.textContent.trim()]; })
+          .filter(function (c) { return c[0] && c[0] !== "all"; });
+        if (found.length) categories = found;
+      }
+      document.getElementById("g-photo-category").innerHTML = categoryOptions("tournaments");
+    }
+    function categoryOptions(value) {
+      var list = categories.some(function (c) { return c[0] === value; }) || !value ? categories : categories.concat([[value, value]]);
+      return list.map(function (c) { return '<option value="' + escapeHtml(c[0]) + '"' + (c[0] === value ? " selected" : "") + ">" + escapeHtml(c[1]) + "</option>"; }).join("");
+    }
+
     async function loadPhotoOrder() {
       var { data, error } = await supabaseClient
         .from("gallery_photos")
@@ -256,10 +275,31 @@
       container.innerHTML = '<table class="admin-table"><thead><tr><th></th><th>Photo</th><th>Category</th><th>Order</th></tr></thead><tbody>' +
         allPhotosSorted.map(function (p, idx) {
           return "<tr><td><img src=\"" + escapeHtml(p.photo_url) + "\" alt=\"\" style=\"width:70px; height:50px; object-fit:cover; border:1px solid var(--admin-border); border-radius:4px; display:block;\"></td>" +
-            "<td>" + escapeHtml(p.caption || "—") + "</td>" +
-            "<td>" + escapeHtml(p.category || "—") + "</td>" +
-            "<td class=\"row-actions\">" + reorderButtonsHtml(idx, allPhotosSorted.length) + "</td></tr>";
+            '<td><input type="text" aria-label="Description" data-caption="' + idx + '" value="' + escapeHtml(p.caption || "") + '" style="width:100%; padding:6px;"></td>' +
+            '<td><select aria-label="Category" data-category="' + idx + '" style="padding:6px;">' + categoryOptions(p.category) + "</select></td>" +
+            "<td class=\"row-actions\">" + reorderButtonsHtml(idx, allPhotosSorted.length) + ' <button type="button" class="admin-btn danger" style="padding:4px 10px;" data-remove="' + idx + '">Delete</button></td></tr>';
         }).join("") + "</tbody></table>";
+
+      container.querySelectorAll("[data-caption],[data-category]").forEach(function (input) {
+        input.addEventListener("change", async function () {
+          var isCaption = input.hasAttribute("data-caption");
+          var photo = allPhotosSorted[input.getAttribute(isCaption ? "data-caption" : "data-category")];
+          var { error } = await supabaseClient.from("gallery_photos").update(isCaption ? { caption: input.value.trim() } : { category: input.value }).eq("id", photo.id);
+          showMessage(error ? "Could not save: " + error.message : "Photo updated.", error ? "error" : "success");
+        });
+      });
+      container.querySelectorAll("[data-remove]").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          if (!confirm("Delete this photo from the website? This can't be undone.")) return;
+          var photo = allPhotosSorted[btn.getAttribute("data-remove")];
+          var { error } = await supabaseClient.from("gallery_photos").delete().eq("id", photo.id);
+          if (error) { showMessage("Could not delete: " + error.message, "error"); return; }
+          showMessage("Photo deleted.", "success");
+          await deletePhotosByUrl([photo.photo_url]);
+          loadGalleries();
+          loadPhotoOrder();
+        });
+      });
 
       wireReorderButtons(container, "gallery_photos", allPhotosSorted, loadPhotoOrder);
     }
@@ -321,6 +361,7 @@
     (async function () {
       var session = await requireAdminLogin();
       if (!session) return;
+      await loadCategories();
       loadGalleries();
       loadPhotoOrder();
       if (new URLSearchParams(location.search).has("new")) {

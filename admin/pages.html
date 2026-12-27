@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://wookdrzqutibhrukehoe.supabase.co; connect-src 'self' https://wookdrzqutibhrukehoe.supabase.co; frame-src 'self' https://www.youtube-nocookie.com https://www.google.com; base-uri 'self'; object-src 'none'; form-action 'self'">
+<title>Edit Pages | Sentou-Ken Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="css/admin.css">
+<link rel="stylesheet" href="css/pages.css">
+</head>
+<body class="editor-body">
+  <header class="admin-header">
+    <div class="brand">Sentou-Ken <span>Admin</span></div>
+    <nav class="admin-nav">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="pages.html" class="active">Edit Pages</a>
+      <a href="galleries.html">Galleries</a>
+      <a href="tournaments.html">Tournaments</a>
+      <a href="announcements.html">Announcements</a>
+      <a href="achievements.html">Achievements</a>
+      <a href="reviews.html">Reviews</a>
+      <a href="team.html">Team</a>
+      <a href="members.html">Members</a>
+      <a href="settings.html">Settings</a>
+      <a href="#" id="admin-logout">Log out</a>
+    </nav>
+  </header>
+
+  <div class="ed-bar">
+    <label class="ed-pick">Editing
+      <select id="page-pick"></select>
+    </label>
+    <button type="button" class="admin-btn secondary" id="undo" disabled>Undo</button>
+    <button type="button" class="admin-btn secondary" id="redo" disabled>Redo</button>
+    <button type="button" class="admin-btn secondary" id="phone-view" aria-pressed="false">Phone view</button>
+    <button type="button" class="admin-btn secondary" id="show-history">Earlier versions</button>
+    <span class="ed-status" id="ed-status" role="status"></span>
+    <button type="button" class="admin-btn" id="save" disabled>Save and publish</button>
+  </div>
+  <div id="page-message" class="ed-message"></div>
+
+  <div class="ed-main">
+    <div class="ed-stage"><iframe id="stage" title="Page being edited"></iframe><div id="labels-form" class="admin-card" hidden></div></div>
+    <aside class="ed-side" id="side"></aside>
+  </div>
+
+  <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+
+  <script src="../js/supabase-lib.js"></script>
+  <script src="../js/supabase-config.js"></script>
+  <script src="../js/content-safe.js"></script>
+  <script src="js/admin-auth.js"></script>
+  <script src="js/admin-upload.js"></script>
+  <script src="js/page-editor.js"></script>
+</body>
+</html>
