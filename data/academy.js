@@ -14,7 +14,7 @@
  */
 
 const academy = {
-  name: "SENTOU-KEN MARTIAL ARTS ACADEMY",
+  name: "SENTOU-KEN INTERNATIONAL MARTIAL ARTS ACADEMY",
   shortName: "Sentou-Ken",
   tagline: "Discipline. Respect. Self-Defence.",
   city: "Chennai, Tamil Nadu, India",
@@ -67,7 +67,7 @@ const academy = {
     ],
     teacher: "Sensei B. M. Narasimhan", // see lineage.teacher below for full profile
     quote: "The essence of martial arts is the journey of continuous self-improvement — physically, mentally, emotionally, and spiritually.",
-    bio: "Sensei P. M. Gnanasekar began his martial arts journey at the age of 15. Over more than 30 years of dedicated practice and teaching, he has trained more than 25,000 students, competed to win 25 Gold, 6 Silver and 7 Bronze medals, and been honoured twice as \"Best Fighter.\" Beyond Karate, he has built expertise across Jujutsu, Kenjutsu, Judo, Adimurai, Kalaripayattu, Varmam, Silambam and Simmakalari. In 2001, driven by a vision to share the values of martial arts, he founded Sentou-Ken Martial Arts Academy."
+    bio: "Sensei P. M. Gnanasekar began his martial arts journey at the age of 15. Over more than 30 years of dedicated practice and teaching, he has trained more than 25,000 students, competed to win 25 Gold, 6 Silver and 7 Bronze medals, and been honoured twice as \"Best Fighter.\" Beyond Karate, he has built expertise across Jujutsu, Kenjutsu, Judo, Adimurai, Kalaripayattu, Varmam, Silambam and Simmakalari. In 2001, driven by a vision to share the values of martial arts, he founded Sentou-Ken International Martial Arts Academy."
   },
 
   // The teacher who shaped Sensei P.M. Gnanasekar's own training — shown in the
