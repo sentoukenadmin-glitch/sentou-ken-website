@@ -142,7 +142,6 @@ const academy = {
   // ==========================================================================
   galleryPhotos: [],
 
-  // Class timings are intentionally not published on the site (academy's choice).
   programs: [
     {
       name: "Kids Martial Arts",
