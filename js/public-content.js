@@ -2,34 +2,20 @@
  * public-content.js — makes admin-uploaded content (via the /admin panel)
  * appear automatically on the public website.
  *
- * RESILIENCE: every query below is wrapped so a real failure (Supabase
- * unreachable, timed out, project asleep for too long, etc.) never leaves a
- * visitor looking at an empty section. Each successful fetch is cached in
- * this browser's localStorage; if a later fetch on this same browser fails,
- * we fall back to that last-known-good copy instead of showing nothing. A
- * genuinely empty result (nothing added yet, or everything deleted in the
- * admin panel) is NOT treated as a failure — that correctly shows/stays
- * empty, and is itself cached so a later outage doesn't wrongly resurrect
- * old deleted content.
- * Note: this only helps a RETURNING visitor on the same browser/device — a
- * brand-new visitor whose browser has never loaded the site before, hitting
- * it at the exact moment of a rare outage, has no local cache to fall back
- * to. See .github/workflows/keep-supabase-awake.yml, which pings the
- * database every few days so it never has a reason to pause in the first
- * place — that's the main defence; this cache is the backup for it.
- *
- * IMPORTANT DESIGN CHOICE: this file only ADDS to what's already on the
- * site — it never replaces or removes the existing hardcoded content in
- * data/academy.js. If Supabase isn't configured yet (js/supabase-config.js
- * still has placeholder values), this script quietly does nothing and the
- * site behaves exactly as it did before the CMS existed.
+ * RESILIENCE: pages first show saved content (this browser's last good copy,
+ * or data/site-snapshot.js which ships with the site), then swap in live data
+ * from Supabase. If the database is down, visitors still see full pages.
+ * The snapshot is refreshed by .github/workflows/keep-site-awake.yml.
  *
  * Include this AFTER data/academy.js and gallery.js/tournaments.js, and
  * AFTER the Supabase CDN script + js/supabase-config.js.
  */
 (function () {
-  if (typeof SUPABASE_CONFIGURED === "undefined" || !SUPABASE_CONFIGURED || !supabaseClient) return;
   if (typeof academy === "undefined") return;
+  // The database can be unreachable or unconfigured: pages must still fill
+  // from the saved copy (data/site-snapshot.js), so never stop here.
+  var db = (typeof supabaseClient !== "undefined") ? supabaseClient : null;
+  var snapshot = window.SITE_SNAPSHOT || {};
 
   // ---------- Small helpers: local cache + a timeout so a hung request can't leave the page waiting forever ----------
   function cacheGet(key) {
@@ -76,20 +62,22 @@
     });
   }
 
-  // Runs a Supabase query, using the local cache as a fallback on any real
-  // error (including a timeout) but never on a genuine empty result.
-  // hardDefault (optional) is used only when there's ALSO no local cache yet
-  // (e.g. a visitor's very first-ever load, hitting a rare outage) — for
-  // sections where the page must never look empty even to a brand-new
-  // visitor, this is a small hardcoded copy of the current content.
-  async function fetchWithFallback(cacheKey, queryPromise, timeoutMs, hardDefault) {
-    var result = await withTimeout(queryPromise, timeoutMs || 8000);
+  // Shows saved content straight away, then swaps in live data when it
+  // arrives. Saved content = this browser's last good copy, or else the copy
+  // shipped with the site. A failed request changes nothing on screen; a
+  // genuinely empty live result does replace the saved copy.
+  async function loadSection(table, makeQuery, render) {
+    var cacheKey = "cms_" + table;
+    var saved = cacheGet(cacheKey) || snapshot[table] || null;
+    if (saved) render(saved);
+    var result = db ? await withTimeout(makeQuery(), 8000) : { error: new Error("not configured") };
     if (result.error) {
-      var cached = cacheGet(cacheKey);
-      return { data: cached || hardDefault || null, fromCache: true };
+      if (!saved) render(null);
+      return;
     }
-    cacheSet(cacheKey, result.data || []);
-    return { data: result.data, fromCache: false };
+    var fresh = result.data || [];
+    cacheSet(cacheKey, fresh);
+    if (!saved || JSON.stringify(saved) !== JSON.stringify(fresh)) render(fresh);
   }
 
   // Basic HTML-escaping for any admin-entered text we insert with innerHTML,
@@ -120,14 +108,14 @@
   // on every table — in that case this quietly falls back to the original
   // ordering instead of breaking the section.
   async function queryOrderedBySortOrder(table, selectCols, fallbackCol, fallbackAscending, limit) {
-    var withSortQuery = supabaseClient.from(table).select(selectCols)
+    var withSortQuery = db.from(table).select(selectCols)
       .order("sort_order", { ascending: true })
       .order(fallbackCol, { ascending: fallbackAscending });
     if (limit) withSortQuery = withSortQuery.limit(limit);
     var withSort = await withSortQuery;
     if (!withSort.error) return withSort;
 
-    var fallbackQuery = supabaseClient.from(table).select(selectCols).order(fallbackCol, { ascending: fallbackAscending });
+    var fallbackQuery = db.from(table).select(selectCols).order(fallbackCol, { ascending: fallbackAscending });
     if (limit) fallbackQuery = fallbackQuery.limit(limit);
     return await fallbackQuery;
   }
@@ -138,13 +126,11 @@
   }
 
   async function loadTournamentsFromCMS() {
-    var { data } = await fetchWithFallback(
-      "cms_tournaments",
-      supabaseClient.from("tournaments").select("*").order("created_at", { ascending: false })
-    );
-    if (!data || !data.length) return;
-
-    data.forEach(function (t) {
+    await loadSection("tournaments", function () {
+      return db.from("tournaments").select("*").order("created_at", { ascending: false });
+    }, function (data) {
+    academy.tournamentResults.length = 0;
+    (data || []).forEach(function (t) {
       academy.tournamentResults.push({
         id: "cms-" + t.id,
         eyebrowLabel: t.eyebrow_label || "",
@@ -160,6 +146,7 @@
     });
 
     if (typeof window.renderTournaments === "function") window.renderTournaments();
+    });
   }
 
   async function loadGalleryFromCMS() {
@@ -167,15 +154,12 @@
     // buttons) so photos appear in the order the admin arranged them, not
     // upload order. created_at is only a tiebreaker for photos that were
     // never explicitly reordered (identical sort_order).
-    var { data } = await fetchWithFallback(
-      "cms_gallery_photos",
-      supabaseClient.from("gallery_photos").select("photo_url, caption, category, is_portrait, sort_order")
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true })
-    );
-    if (!data || !data.length) return;
-
-    data.forEach(function (p) {
+    await loadSection("gallery_photos", function () {
+      return db.from("gallery_photos").select("photo_url, caption, category, is_portrait, sort_order")
+        .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+    }, function (data) {
+    academy.galleryPhotos.length = 0;
+    (data || []).forEach(function (p) {
       var photo = {
         src: p.photo_url,
         alt: p.caption || "Academy photo",
@@ -186,17 +170,17 @@
     });
 
     if (typeof window.renderGalleryGrid === "function") window.renderGalleryGrid();
+    });
   }
 
   async function loadAnnouncementsFromCMS() {
     var container = document.querySelector("#announcements-strip");
     if (!container) return; // homepage only
 
-    var { data } = await fetchWithFallback(
-      "cms_announcements",
-      queryOrderedBySortOrder("announcements", "*", "announcement_date", false, 3)
-    );
-    if (!data || !data.length) return; // stays hidden — zero visual change if no announcements
+    await loadSection("announcements", function () {
+      return queryOrderedBySortOrder("announcements", "*", "announcement_date", false, 3);
+    }, function (data) {
+    if (!data || !data.length) { container.closest("section").hidden = true; return; } // hidden when empty
 
     container.innerHTML = data.map(function (a) {
       return '<div class="card reveal" style="margin-bottom: var(--space-2);">' +
@@ -207,6 +191,7 @@
     }).join("");
     revealNow(container);
     container.closest("section").hidden = false;
+    });
   }
 
   // ---------- Achievements (standalone recognitions added in /admin/achievements.html) ----------
@@ -214,11 +199,10 @@
     var container = document.querySelector("#cms-achievements-grid");
     if (!container) return; // achievements.html only
 
-    var { data } = await fetchWithFallback(
-      "cms_achievements",
-      queryOrderedBySortOrder("achievements", "*", "created_at", false)
-    );
-    if (!data || !data.length) return; // stays hidden — zero visual change if none added yet
+    await loadSection("achievements", function () {
+      return queryOrderedBySortOrder("achievements", "*", "created_at", false);
+    }, function (data) {
+    if (!data || !data.length) { container.closest("section").hidden = true; return; } // hidden when empty
 
     container.innerHTML = data.map(function (a) {
       var html = '<div class="card reveal">';
@@ -235,6 +219,7 @@
 
     var section = container.closest("section");
     if (section) section.hidden = false;
+    });
   }
 
   // ---------- Google Reviews (added in /admin/reviews.html, shown on the homepage) ----------
@@ -242,11 +227,10 @@
     var container = document.querySelector("#google-reviews-grid");
     if (!container) return; // homepage only
 
-    var { data } = await fetchWithFallback(
-      "cms_reviews",
-      supabaseClient.from("reviews").select("*").order("review_date", { ascending: false }).limit(6)
-    );
-    if (!data || !data.length) return; // stays hidden — zero visual change if none added yet
+    await loadSection("reviews", function () {
+      return db.from("reviews").select("*").order("review_date", { ascending: false }).limit(6);
+    }, function (data) {
+    if (!data || !data.length) { container.closest("section").hidden = true; return; } // hidden when empty
 
     container.innerHTML = data.map(function (r) {
       return '<div class="card reveal">' +
@@ -260,30 +244,17 @@
 
     var section = container.closest("section");
     if (section) section.hidden = false;
+    });
   }
 
   // ---------- Team (added/edited in /admin/team.html, shown on the About page) ----------
-  // Small hardcoded copy of the current team, used ONLY if a brand-new
-  // visitor (no local cache yet) hits the page during a rare outage — so
-  // the About page's Team section never looks empty, even then.
-  var TEAM_HARD_FALLBACK = [
-    { name: "SENSEI P.M.G.", role: "Founder, Chief Instructor & Technical Director", photo_url: "images/students/sensei-pmg.jpg" },
-    { name: "Grandmaster B. M. Narasimhan", role: "Founder, Self Defence School of Indian Karate", photo_url: "images/students/grandmaster-narasimhan.jpg" },
-    { name: "Sempai Madhavan", role: "Admin", photo_url: "https://wookdrzqutibhrukehoe.supabase.co/storage/v1/object/public/academy-photos/team/1789838055834-madhavan.png" },
-    { name: "Sempai Shashank", role: "Instructor", photo_url: "https://wookdrzqutibhrukehoe.supabase.co/storage/v1/object/public/academy-photos/team/1789838103102-shashank.png" },
-    { name: "Sempai Sakshin", role: "Instructor", photo_url: "https://wookdrzqutibhrukehoe.supabase.co/storage/v1/object/public/academy-photos/team/1789838133880-sakshin.png" }
-  ];
-
   async function loadTeamFromCMS() {
     var container = document.querySelector("#cms-team-grid");
     if (!container) return; // about.html only
 
-    var { data } = await fetchWithFallback(
-      "cms_team_members",
-      supabaseClient.from("team_members").select("*").order("sort_order", { ascending: true }),
-      8000,
-      TEAM_HARD_FALLBACK
-    );
+    await loadSection("team_members", function () {
+      return db.from("team_members").select("*").order("sort_order", { ascending: true });
+    }, function (data) {
     if (!data || !data.length) { container.innerHTML = ""; return; }
 
     container.innerHTML = data.map(function (m) {
@@ -297,6 +268,7 @@
         '</div></div>';
     }).join("");
     revealNow(container);
+    });
   }
 
   // ---------- Members (added/edited in /admin/members.html, shown on members.html) ----------
@@ -304,11 +276,10 @@
     var container = document.querySelector("#cms-members-grid");
     if (!container) return; // members.html only
 
-    var { data } = await fetchWithFallback(
-      "cms_members",
-      queryOrderedBySortOrder("members", "*", "created_at", true)
-    );
-    if (!data || !data.length) { container.innerHTML = ""; return; }
+    await loadSection("members", function () {
+      return queryOrderedBySortOrder("members", "*", "created_at", true);
+    }, function (data) {
+    if (!data) { container.innerHTML = "<p>The members list is taking a break right now. Please check back soon.</p>"; return; }
 
     container.innerHTML = data.map(function (m) {
       var photoHtml = m.photo_url
@@ -317,6 +288,7 @@
       return '<div class="card reveal member-row">' + photoHtml + '<h3 style="margin:0;">' + esc(m.name) + '</h3></div>';
     }).join("");
     revealNow(container);
+    });
   }
 
   // ---------- Site Settings (edited in /admin/settings.html) ----------
@@ -324,10 +296,9 @@
     var el = document.querySelector("#google-rating-text");
     if (!el) return; // homepage only
 
-    var { data } = await fetchWithFallback(
-      "cms_site_settings",
-      supabaseClient.from("site_settings").select("key, value").in("key", ["google_rating", "google_review_count"])
-    );
+    await loadSection("site_settings", function () {
+      return db.from("site_settings").select("key, value").in("key", ["google_rating", "google_review_count"]);
+    }, function (data) {
     if (!data || !data.length) return;
 
     var map = {};
@@ -335,7 +306,17 @@
     if (map.google_rating && map.google_review_count) {
       el.textContent = map.google_rating + " rated on Google · " + map.google_review_count + " reviews";
     }
+    });
   }
+
+  // Uploaded photos live in Supabase storage. If one can't load, hide it
+  // rather than show a broken-image icon.
+  document.addEventListener("error", function (e) {
+    var img = e.target;
+    if (!img || img.tagName !== "IMG" || img.src.indexOf(".supabase.co/") === -1) return;
+    var tile = img.closest(".gallery-item");
+    if (tile) tile.remove(); else img.style.visibility = "hidden";
+  }, true);
 
   document.addEventListener("DOMContentLoaded", function () {
     loadTournamentsFromCMS();
