@@ -1,0 +1,29 @@
+/* pages.css — layout of the "Edit Pages" screen */
+.editor-body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.ed-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 24px; background: var(--admin-surface); border-bottom: 1px solid var(--admin-border); }
+.ed-pick { font-size: 0.85rem; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.ed-pick select { padding: 8px 10px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius); font: inherit; font-weight: 400; }
+.ed-status { margin-left: auto; font-size: 0.85rem; color: var(--admin-text-muted); }
+.ed-message .admin-message { margin: 10px 24px 0; }
+.ed-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 300px; }
+.ed-stage { overflow: auto; background: #D9DDE2; display: flex; justify-content: center; }
+.ed-stage iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+.ed-stage.phone iframe { width: 390px; }
+.ed-stage .admin-card { width: 100%; max-width: 640px; margin: 24px; align-self: flex-start; }
+.ed-side { background: var(--admin-surface); border-left: 1px solid var(--admin-border); overflow-y: auto; padding: 18px; }
+.ed-side h2 { font-size: 1rem; margin: 0 0 10px; }
+.ed-side h3 { font-size: 0.85rem; margin: 20px 0 8px; color: var(--admin-text-muted); }
+.ed-side p { font-size: 0.88rem; color: var(--admin-text-muted); margin: 0 0 12px; }
+.ed-side .admin-btn { padding: 7px 11px; font-size: 0.84rem; }
+.ed-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ed-side .admin-field { margin-bottom: 12px; }
+.ed-side .admin-field textarea { min-height: 80px; }
+.ed-side .thumb { width: 100%; max-height: 150px; object-fit: contain; background: #EEF0F2; border-radius: var(--admin-radius); margin-bottom: 8px; }
+.ed-version { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--admin-border); font-size: 0.85rem; }
+.ed-check { display: flex; gap: 6px; align-items: center; font-size: 0.88rem; }
+@media (max-width: 800px) {
+  .editor-body { height: auto; overflow: auto; }
+  .ed-main { grid-template-columns: 1fr; }
+  .ed-stage { height: 60vh; }
+  .ed-side { border-left: 0; border-top: 1px solid var(--admin-border); }
+}
