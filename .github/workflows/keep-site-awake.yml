@@ -1,0 +1,42 @@
+name: Keep Site Awake
+
+# Every 6 hours: reads every table (activity that helps stop Supabase's free
+# plan pausing the project) and refreshes data/site-snapshot.js, the copy the
+# site shows if the database is ever down.
+#
+# A PAUSED PROJECT DOES NOT WAKE BY ITSELF. If this workflow starts failing,
+# open supabase.com/dashboard, pick the project and click Resume.
+# The previous version pinged only every 3 days, and the project was still
+# paused in October 2026. Only Supabase's paid plan guarantees no pausing.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+  actions: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      # GitHub switches off scheduled tasks after 60 quiet days; this resets
+      # that. It runs first so a database failure can't stop it.
+      - name: Keep this schedule switched on
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/keep-site-awake.yml/enable"
+      - name: Read the database and refresh the backup copy
+        run: node data/snapshot.mjs
+      - name: Publish the backup copy if it changed
+        run: |
+          git diff --quiet -- data/site-snapshot.js && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh backup copy of site content" -- data/site-snapshot.js
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
