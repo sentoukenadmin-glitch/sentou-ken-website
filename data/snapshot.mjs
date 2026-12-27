@@ -28,3 +28,11 @@ writeFileSync("data/site-snapshot.js",
   "// Backup copy of the admin-panel content. Refreshed automatically by data/snapshot.mjs — do not edit by hand.\n" +
   "window.SITE_SNAPSHOT = " + JSON.stringify(snap, null, 1) + ";\n");
 console.log(Object.entries(snap).map(([t, r]) => `${t}: ${r.length}`).join(", "));
+
+// Fails the run (GitHub then emails the repo owner) if any public page is down.
+const site = readFileSync("robots.txt", "utf8").match(/Sitemap: (\S+)sitemap\.xml/)[1];
+for (const page of ["", "about.html", "classes.html", "achievements.html", "tournaments.html", "gallery.html", "members.html", "contact.html", "admin/login.html"]) {
+  const res = await fetch(site + page, { signal: AbortSignal.timeout(30000) });
+  if (!res.ok) throw new Error(`${page || "home"}: HTTP ${res.status}`);
+}
+console.log("all pages up");
