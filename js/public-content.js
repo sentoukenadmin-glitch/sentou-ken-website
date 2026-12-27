@@ -192,7 +192,7 @@
 
     container.innerHTML = data.map(function (a) {
       return '<div class="card reveal" style="margin-bottom: var(--space-2);">' +
-        (a.is_important ? '<span class="badge-todo" style="background:rgba(166,27,43,0.12); color:var(--crimson); border-color:rgba(166,27,43,0.4);">' + label("Important") + '</span>' : '') +
+        (a.is_important ? '<span class="badge-todo" style="background:color-mix(in srgb, var(--crimson) 12%, transparent); color:var(--crimson); border-color:color-mix(in srgb, var(--crimson) 40%, transparent);">' + label("Important") + '</span>' : '') +
         (a.image_url ? '<img src="' + esc(a.image_url) + '" alt="" style="width:100%; margin-top:8px;">' : '') +
         '<h3 style="margin:8px 0 4px;">' + esc(a.title) + '</h3>' +
         (a.description ? '<p style="margin:0;">' + esc(a.description) + '</p>' : '') +
