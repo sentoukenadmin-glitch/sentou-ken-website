@@ -56,7 +56,7 @@
   line-height: 1.15;
 }
 .brand-text span {
-  max-width: 26em; text-wrap: balance; /* a long name wraps instead of pushing the menu */
+  max-width: 19em; /* a long name wraps instead of pushing the menu */
   display: block;
   font-size: 0.62rem;
   letter-spacing: 0.2em;
