@@ -92,6 +92,12 @@
       .replace(/"/g, "&quot;");
   }
 
+  // Launch photos were saved with the site's old full address. Using the part
+  // after it keeps them working on any domain the site moves to.
+  function localUrl(url) {
+    return String(url || "").replace("https://sentoukenadmin-glitch.github.io/sentou-ken-website/", "");
+  }
+
   // Content injected here after DOMContentLoaded arrives too late for
   // main.js's scroll-reveal setup (it only observes ".reveal" elements that
   // already existed at page load) — without this, cards added by CMS
@@ -161,7 +167,7 @@
     academy.galleryPhotos.length = 0;
     (data || []).forEach(function (p) {
       var photo = {
-        src: p.photo_url,
+        src: localUrl(p.photo_url),
         alt: p.caption || "Academy photo",
         category: p.category || "tournaments"
       };
@@ -259,7 +265,7 @@
 
     container.innerHTML = data.map(function (m) {
       var photoHtml = m.photo_url
-        ? '<img loading="lazy" src="' + esc(m.photo_url) + '" alt="' + esc(m.name) + '" style="width:110px; height:110px; object-fit:cover; object-position: top center; border:1px solid var(--line); flex-shrink:0;">'
+        ? '<img loading="lazy" src="' + esc(localUrl(m.photo_url)) + '" alt="' + esc(m.name) + '" style="width:110px; height:110px; object-fit:cover; object-position: top center; border:1px solid var(--line); flex-shrink:0;">'
         : '<div style="width:110px; height:110px; background:var(--charcoal); border:1px solid var(--line); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:0.7rem; color:var(--bone-dim); text-align:center;">Photo<br>to be added</div>';
       return '<div class="card reveal" style="display:flex; gap:var(--space-3); align-items:flex-start;">' +
         photoHtml +
@@ -281,9 +287,11 @@
     }, function (data) {
     if (!data) { container.innerHTML = "<p>The members list is taking a break right now. Please check back soon.</p>"; return; }
 
+    if (!data.length) { container.innerHTML = "<p>Member profiles will be added here soon.</p>"; return; }
+
     container.innerHTML = data.map(function (m) {
       var photoHtml = m.photo_url
-        ? '<img loading="lazy" class="member-photo" src="' + esc(m.photo_url) + '" alt="' + esc(m.name) + '">'
+        ? '<img loading="lazy" class="member-photo" src="' + esc(localUrl(m.photo_url)) + '" alt="' + esc(m.name) + '">'
         : '<div class="member-photo-placeholder">Photo<br>to be added</div>';
       return '<div class="card reveal member-row">' + photoHtml + '<h3 style="margin:0;">' + esc(m.name) + '</h3></div>';
     }).join("");

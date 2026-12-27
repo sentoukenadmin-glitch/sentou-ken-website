@@ -11,6 +11,11 @@
  * tournament has featured: true) from the exact same data — so the two pages
  * can never disagree with each other.
  */
+function escText(value) {
+  if (value === null || value === undefined) return "";
+  return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 function medalStatGrid(medals) {
   return '<div class="stat-grid" style="grid-template-columns: repeat(3,1fr); margin-top: var(--space-2);">' +
     '<div class="stat" style="border-top:none; padding-left:0;"><span class="value">' + medals.gold + '</span><span class="label">Gold</span></div>' +
@@ -38,19 +43,19 @@ function renderTournaments() {
       card.style.marginBottom = "var(--space-3)";
 
       var total = totalMedals(t.medals);
-      var detailsHtml = "<p>" + t.dateVenue + "</p>";
+      var detailsHtml = "<p>" + escText(t.dateVenue) + "</p>";
       if (total !== null) {
         detailsHtml += "<p><strong>Result:</strong> " + total + " medals"
-          + (t.studentsCompeted ? " (out of " + t.studentsCompeted + " students who competed)" : "") + "</p>"
+          + (t.studentsCompeted ? " (out of " + escText(t.studentsCompeted) + " students who competed)" : "") + "</p>"
           + medalStatGrid(t.medals);
       }
-      if (t.notes) detailsHtml += "<p>" + t.notes + "</p>";
+      if (t.notes) detailsHtml += "<p>" + escText(t.notes) + "</p>";
 
       card.innerHTML =
         '<button class="tournament-toggle" aria-expanded="false">' +
           "<span>" +
-            '<span class="eyebrow" style="margin-bottom:6px; display:block;">' + t.eyebrowLabel + "</span>" +
-            '<h3 style="margin:0;">' + t.title + "</h3>" +
+            '<span class="eyebrow" style="margin-bottom:6px; display:block;">' + escText(t.eyebrowLabel) + "</span>" +
+            '<h3 style="margin:0;">' + escText(t.title) + "</h3>" +
           "</span>" +
           '<span class="toggle-icon" aria-hidden="true">+</span>' +
         "</button>" +
@@ -77,10 +82,10 @@ function renderTournaments() {
     if (featured) {
       if (featuredTitle) featuredTitle.textContent = featured.title;
       var total = totalMedals(featured.medals);
-      var html = "<p><strong>Date &amp; Venue:</strong> " + featured.dateVenue + "</p>";
+      var html = "<p><strong>Date &amp; Venue:</strong> " + escText(featured.dateVenue) + "</p>";
       if (total !== null) {
         html += "<p><strong>Result:</strong> " + total + " medals"
-          + (featured.studentsCompeted ? " (out of " + featured.studentsCompeted + " students who competed)" : "") + "</p>"
+          + (featured.studentsCompeted ? " (out of " + escText(featured.studentsCompeted) + " students who competed)" : "") + "</p>"
           + medalStatGrid(featured.medals);
       }
       featuredCard.innerHTML = html;

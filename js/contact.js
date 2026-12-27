@@ -36,7 +36,9 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!res.ok) throw new Error("Network response was not OK");
         return res.json();
       })
-      .then(function () {
+      .then(function (reply) {
+        // FormSubmit can answer "OK" while refusing the message, so check its own flag
+        if (String(reply && reply.success) !== "true") throw new Error("FormSubmit did not accept the enquiry");
         form.hidden = true;
         if (status) { status.textContent = ""; status.dataset.state = ""; }
         if (successBlock) {
@@ -47,7 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
       .catch(function () {
         if (status) {
           status.dataset.state = "error";
-          status.textContent = "Something went wrong sending this. If this is the very first enquiry from this site, check sentouken.admin@gmail.com (including Spam) for a one-time confirmation email from FormSubmit and click \"Confirm\" — then try again. Otherwise, please call or WhatsApp us directly at 98405 40985.";
+          status.textContent = "Sorry, your enquiry could not be sent. Please call or WhatsApp us at 98405 40985.";
         }
       })
       .finally(function () {
