@@ -58,7 +58,7 @@
     </div>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-lib.js"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="js/admin-auth.js"></script>
   <script src="js/admin-upload.js"></script>
@@ -102,6 +102,10 @@
         .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
       var list = document.getElementById("m-list");
 
+      if (error && error.code !== "42P01" && error.code !== "PGRST205") {
+        list.innerHTML = '<p class="admin-message error">Could not load members: the database is not responding. Please refresh in a minute.</p>';
+        return;
+      }
       if (error) {
         // Table doesn't exist yet on this project — the one-time migration hasn't been run.
         membersTableMissing = true;
