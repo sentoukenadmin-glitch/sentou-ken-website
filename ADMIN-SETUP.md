@@ -84,6 +84,13 @@ That email/password combination is now how you log into `/admin/login.html`.
 ## Using the admin panel day-to-day
 
 - **Dashboard**: quick overview and shortcuts to add new content
+- **Edit Pages**: change any word, picture, button, link, video, map or form
+  question on any page, and add, move, copy, hide or delete parts of a page.
+  Click the thing, change it, then **Save and publish**. **Earlier versions**
+  brings back any older copy. The header, footer and small automatic words
+  are at the end of the page list.
+  *For developers:* once a page has been published from here, the database copy
+  wins. Change its content in Edit Pages, not in the HTML file.
 - **Galleries**: create an album (e.g. a tournament name + date), upload
   multiple photos at once with a live preview, remove any before or after
   saving. Every photo you upload here appears automatically in the public

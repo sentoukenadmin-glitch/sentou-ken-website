@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-page="about">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,6 +27,7 @@
 </head>
 <body>
 
+  <div id="site-top" style="display:contents">
   <div class="topbar">
     <div class="container">
       <span>10 Gandhi Street, Sudharsan Nagar, Madambakkam Main Rd, Madambakkam, Chennai (Near Jayam Supermarket)</span>
@@ -43,7 +44,7 @@
       <button class="nav-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
       <ul class="nav-links" id="primary-nav">
         <li><a href="index.html">Home</a></li>
-        <li><a href="about.html" aria-current="page">About</a></li>
+        <li><a href="about.html">About</a></li>
         <li><a href="classes.html">Classes</a></li>
         <li><a href="achievements.html">Achievements</a></li>
         <li><a href="tournaments.html">Tournaments</a></li>
@@ -53,6 +54,7 @@
       </ul>
     </nav>
   </header>
+  <!--/site-top--></div>
 
   <main>
     <section style="padding-bottom: var(--space-4);">
@@ -179,6 +181,7 @@
     </section>
   </main>
 
+  <div id="site-bottom" style="display:contents">
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
@@ -191,6 +194,7 @@
           <ul class="footer-links">
             <li><a href="classes.html">Classes</a></li>
             <li><a href="achievements.html">Achievements</a></li>
+            <li><a href="tournaments.html">Tournaments</a></li>
             <li><a href="gallery.html">Gallery</a></li>
             <li><a href="contact.html">Contact</a></li>
           </ul>
@@ -214,13 +218,16 @@
   </footer>
 
   <a class="whatsapp-fab" href="https://wa.me/919677246635" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">WA</a>
+  <!--/site-bottom--></div>
 
-  <script src="data/academy.js"></script>
-  <script src="js/main.js"></script>
-  <script src="js/cursor.js"></script>
   <script src="data/site-snapshot.js"></script>
   <script src="js/supabase-lib.js"></script>
   <script src="js/supabase-config.js"></script>
+  <script src="js/content-safe.js"></script>
+  <script src="js/page-content.js"></script>
+  <script src="data/academy.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/cursor.js"></script>
   <script src="js/public-content.js"></script>
 </body>
 </html>
